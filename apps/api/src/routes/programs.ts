@@ -53,6 +53,18 @@ programsRouter.post(
     if (rawBody.programType === undefined) rawBody.programType = "stamp";
     const input = ProgramCreateInput.parse(rawBody);
 
+    // A program is what puts the business name on customers' wallet passes,
+    // so it cannot exist before the café is named. Signup no longer asks for
+    // the name (setup's first screen does), and the dashboard routes owners
+    // there first, but the api enforces it rather than trusting the page.
+    const [named] = await pool.execute<(RowDataPacket & { business_name: string })[]>(
+      "SELECT business_name FROM merchants WHERE id = ? LIMIT 1",
+      [ctx.merchantId]
+    );
+    if (!named[0] || named[0].business_name === "") {
+      throw ApiError.badRequest("name your business before creating a program");
+    }
+
     const id = randomUUID();
     let config: StampProgramConfig | PointsProgramConfig;
 

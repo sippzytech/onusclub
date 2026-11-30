@@ -6,6 +6,7 @@ import { CreateProgramForm } from "../create-program-form";
 import { DesignEditor } from "../card-builder/design-editor";
 import { QrShareCard } from "../qr-share-card";
 import { SetupShell } from "./setup-shell";
+import { BusinessProfileForm } from "./business-profile-form";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,13 @@ export default async function SetupPage({
   // the card renders from defaults. No flag needed.
   const hasDesign = Boolean(cfg?.design && Object.keys(cfg.design).length > 0);
 
+  // Named is the first step: signup asks only for email and password, so a
+  // brand-new café arrives here with business_name ''. Every other step needs
+  // the name (the offer and card show it), so it cannot be skipped.
+  const named = merchant.businessName !== "";
+
   const done = [
+    named,
     programs.length > 0,
     hasDesign,
     customers.length > 0,
@@ -84,8 +91,9 @@ export default async function SetupPage({
   const firstUnfinished = done.findIndex((d) => !d);
   const natural = firstUnfinished === -1 ? total - 1 : firstUnfinished;
   const requested = Number(searchParams.step);
-  const step =
-    Number.isInteger(requested) && requested >= 0 && requested < total
+  const step = !named
+    ? 0
+    : Number.isInteger(requested) && requested >= 0 && requested < total
       ? requested
       : natural;
 
@@ -101,6 +109,26 @@ export default async function SetupPage({
       allDone={allDone}
     >
       {step === 0 ? (
+        <section>
+          <h2 className="font-serif text-2xl text-brand-green">
+            Tell us about your business
+          </h2>
+          <p className="text-sm text-brand-olive mt-2 max-w-xl">
+            Your business name goes on every loyalty card and on your customer
+            signup page. You can change it later in Settings.
+          </p>
+          <div className="mt-5 max-w-xl">
+            <BusinessProfileForm
+              initialBusinessName={merchant.businessName}
+              initialBusinessType={null}
+              ownerName={user.name}
+              askOwnerName={!user.name}
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {step === 1 ? (
         <section>
           <h2 className="font-serif text-2xl text-brand-green">
             What do your customers collect?
@@ -124,7 +152,7 @@ export default async function SetupPage({
         </section>
       ) : null}
 
-      {step === 1 ? (
+      {step === 2 ? (
         <section>
           <h2 className="font-serif text-2xl text-brand-green">
             Make the card look like your café
@@ -154,7 +182,7 @@ export default async function SetupPage({
           ) : (
             <p className="mt-4 text-sm text-brand-olive">
               Create an offer first —{" "}
-              <Link href="/dashboard/setup?step=0" className="underline">
+              <Link href="/dashboard/setup?step=1" className="underline">
                 go back a step
               </Link>
               .
@@ -174,7 +202,7 @@ export default async function SetupPage({
         </section>
       ) : null}
 
-      {step === 2 ? (
+      {step === 3 ? (
         <section>
           <h2 className="font-serif text-2xl text-brand-green">
             Get your first customer on the card

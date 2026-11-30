@@ -34,6 +34,7 @@ import { hashPassword, verifyPassword } from "../auth/password.js";
 import { generateUniqueSlug } from "../auth/slug.js";
 import { logger } from "../logger.js";
 import { sendEmail } from "../email/client.js";
+import { sendWelcomeEmail } from "../email/welcome.js";
 
 export const authRouter: Router = Router();
 
@@ -112,7 +113,8 @@ authRouter.post(
       const merchantId = randomUUID();
       const userId = randomUUID();
       const passwordHash = await hashPassword(input.password);
-      const publicSlug = await generateUniqueSlug(input.businessName);
+      // No name yet means no public link yet; PUT /v1/me/business creates it.
+      const publicSlug = input.businessName ? await generateUniqueSlug(input.businessName) : null;
 
       // TRIAL_DAYS_DEFAULT of 0 means trials are switched off: create the
       // merchant with no clock rather than one that expires immediately.
@@ -124,7 +126,7 @@ authRouter.post(
              ? `DATE_ADD(NOW(), INTERVAL ${env.TRIAL_DAYS_DEFAULT} DAY)`
              : "NULL"
          })`,
-        [merchantId, input.businessName, input.businessType ?? null, input.ownerEmail, publicSlug]
+        [merchantId, input.businessName ?? "", input.businessType ?? null, input.ownerEmail, publicSlug]
       );
 
       await conn.execute<ResultSetHeader>(
@@ -151,38 +153,29 @@ authRouter.post(
       };
       const merchant: Merchant = {
         id: merchantId,
-        businessName: input.businessName,
+        businessName: input.businessName ?? "",
         ownerEmail: input.ownerEmail,
         country: "NL",
         status: "trial",
       };
       const jwt = signJwt({ userId, merchantId, role: "owner" });
 
-      // Best-effort welcome email. Failure does not block signup.
-      void sendEmail({
-        kind: "welcome",
-        merchantId,
-        to: input.ownerEmail,
-        subject: `Welcome to OnUsClub, ${input.businessName}`,
-        text:
-          `Hi ${input.ownerName ?? "there"},\n\n` +
-          `Your OnUsClub account for ${input.businessName} is ready.\n\n` +
-          `Sign in: ${env.BASE_URL_WEB}/login\n\n` +
-          `Your public signup link for customers (use it as a QR code on your counter):\n` +
-          `${env.BASE_URL_WEB}/m/${publicSlug}\n\n` +
-          `— OnUsClub`,
-        html:
-          `<p>Hi ${input.ownerName ?? "there"},</p>` +
-          `<p>Your OnUsClub account for <strong>${input.businessName}</strong> is ready.</p>` +
-          `<p><a href="${env.BASE_URL_WEB}/login">Sign in</a></p>` +
-          `<p>Your public signup link for customers:<br>` +
-          `<a href="${env.BASE_URL_WEB}/m/${publicSlug}">${env.BASE_URL_WEB}/m/${publicSlug}</a></p>` +
-          `<p>— OnUsClub</p>`,
-      }).catch((err: unknown) =>
-        logger.warn({ err, ownerEmail: input.ownerEmail }, "welcome email failed")
-      );
+      // Best-effort welcome email, but only for a café that already has its
+      // name: the email's point is the public signup link, which does not exist
+      // until the business is named. A café that signs up with just an email
+      // and password gets it from PUT /v1/me/business during setup instead.
+      if (input.businessName && publicSlug) {
+        sendWelcomeEmail({
+          merchantId,
+          to: input.ownerEmail,
+          name: input.ownerName ?? null,
+          businessName: input.businessName,
+          publicSlug,
+          google: false,
+        });
+      }
 
-      return res.status(201).json({ jwt, user, merchant, publicSlug });
+      return res.status(201).json({ jwt, user, merchant, publicSlug: publicSlug ?? "" });
     } catch (err) {
       await conn.rollback();
       throw err;
@@ -351,10 +344,11 @@ authRouter.post(
       });
     }
 
-    // No account. Google told us who the person is but not what their café is
-    // called, and a merchant row cannot be created without a name to generate
-    // the public slug from. So: ask, and let them resend the same token.
-    if (!input.businessName) {
+    // No account. On /login that is the answer ("no account yet"); on /signup
+    // the page resends the same token with createAccount, and the café is
+    // created without a name — setup asks for it next, exactly as for a
+    // password signup. Older clients that send businessName still work.
+    if (!input.businessName && !input.createAccount) {
       return res.json({
         status: "needs_business_name",
         email: identity.email,
@@ -381,7 +375,8 @@ authRouter.post(
 
       const merchantId = randomUUID();
       const userId = randomUUID();
-      const publicSlug = await generateUniqueSlug(input.businessName);
+      // No name yet means no public link yet; PUT /v1/me/business creates it.
+      const publicSlug = input.businessName ? await generateUniqueSlug(input.businessName) : null;
 
       await conn.execute<ResultSetHeader>(
         `INSERT INTO merchants
@@ -391,7 +386,7 @@ authRouter.post(
              ? `DATE_ADD(NOW(), INTERVAL ${env.TRIAL_DAYS_DEFAULT} DAY)`
              : "NULL"
          })`,
-        [merchantId, input.businessName, input.businessType ?? null, identity.email, publicSlug]
+        [merchantId, input.businessName ?? "", input.businessType ?? null, identity.email, publicSlug]
       );
 
       // password_hash stays NULL, and that already works: /login checks for it
@@ -408,30 +403,18 @@ authRouter.post(
 
       await conn.commit();
 
-      // Same best-effort welcome email as the password path. A café that signs
-      // up with Google should not silently miss its own QR link.
-      void sendEmail({
-        kind: "welcome",
-        merchantId,
-        to: identity.email,
-        subject: `Welcome to OnUsClub, ${input.businessName}`,
-        text:
-          `Hi ${identity.name ?? "there"},\n\n` +
-          `Your OnUsClub account for ${input.businessName} is ready.\n\n` +
-          `Sign in with Google: ${env.BASE_URL_WEB}/login\n\n` +
-          `Your public signup link for customers (use it as a QR code on your counter):\n` +
-          `${env.BASE_URL_WEB}/m/${publicSlug}\n\n` +
-          `— OnUsClub`,
-        html:
-          `<p>Hi ${identity.name ?? "there"},</p>` +
-          `<p>Your OnUsClub account for <strong>${input.businessName}</strong> is ready.</p>` +
-          `<p><a href="${env.BASE_URL_WEB}/login">Sign in with Google</a></p>` +
-          `<p>Your public signup link for customers:<br>` +
-          `<a href="${env.BASE_URL_WEB}/m/${publicSlug}">${env.BASE_URL_WEB}/m/${publicSlug}</a></p>` +
-          `<p>— OnUsClub</p>`,
-      }).catch((err: unknown) =>
-        logger.warn({ err, ownerEmail: identity.email }, "welcome email failed")
-      );
+      // Same best-effort welcome email as the password path, and with the same
+      // condition: only once there is a public link to put in it.
+      if (input.businessName && publicSlug) {
+        sendWelcomeEmail({
+          merchantId,
+          to: identity.email,
+          name: identity.name,
+          businessName: input.businessName,
+          publicSlug,
+          google: true,
+        });
+      }
 
       return res.status(201).json({
         status: "authenticated",
@@ -445,12 +428,12 @@ authRouter.post(
         },
         merchant: {
           id: merchantId,
-          businessName: input.businessName,
+          businessName: input.businessName ?? "",
           ownerEmail: identity.email,
           country: "NL",
           status: "trial",
         },
-        publicSlug,
+        publicSlug: publicSlug ?? "",
       });
     } catch (err) {
       await conn.rollback();

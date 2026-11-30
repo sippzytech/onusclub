@@ -88,7 +88,12 @@ export const BusinessType = z.enum(
 export type BusinessType = z.infer<typeof BusinessType>;
 
 export const PasswordSignupInput = z.object({
-  businessName: z.string().min(1).max(200),
+  /**
+   * Optional: the signup page asks only for email and password, and setup's
+   * first screen names the business (PUT /v1/me/business). Until then the
+   * café has business_name '' and no public_slug.
+   */
+  businessName: z.string().min(1).max(200).optional(),
   ownerEmail: z.string().email().max(200),
   ownerName: z.string().max(200).optional(),
   password: z.string().min(8).max(200),
@@ -96,6 +101,25 @@ export const PasswordSignupInput = z.object({
   businessType: BusinessType.optional(),
 });
 export type PasswordSignupInput = z.infer<typeof PasswordSignupInput>;
+
+/**
+ * Setup's first screen. Names the business, records its type, and — the first
+ * time only — creates the public signup link from the name. The owner's own
+ * name is ignored for Google accounts, whose name comes from Google.
+ */
+export const BusinessProfileInput = z.object({
+  businessName: z.string().trim().min(1).max(200),
+  businessType: BusinessType,
+  ownerName: z.string().trim().min(1).max(200).optional(),
+});
+export type BusinessProfileInput = z.infer<typeof BusinessProfileInput>;
+
+export const BusinessProfileResult = z.object({
+  businessName: z.string(),
+  businessType: BusinessType,
+  publicSlug: z.string(),
+});
+export type BusinessProfileResult = z.infer<typeof BusinessProfileResult>;
 
 export const PasswordLoginInput = z.object({
   email: z.string().email().max(200),
@@ -132,6 +156,12 @@ export const GoogleAuthInput = z.object({
   businessName: z.string().min(1).max(200).optional(),
   /** Sent alongside businessName on the second call. */
   businessType: BusinessType.optional(),
+  /**
+   * Second call from /signup: create the café now, without a name, and let
+   * setup ask for it. Without this (and without businessName) a token with no
+   * account answers needs_business_name, which /login shows as "no account".
+   */
+  createAccount: z.boolean().optional(),
 });
 export type GoogleAuthInput = z.infer<typeof GoogleAuthInput>;
 

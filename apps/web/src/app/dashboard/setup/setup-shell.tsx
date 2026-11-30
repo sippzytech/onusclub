@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
  * the Overview checklist covers anyone who leaves early.
  */
 
-const STEP_TITLES = ["Your offer", "Your card", "Your first customer"] as const;
+const STEP_TITLES = ["Your business", "Your offer", "Your card", "Your first customer"] as const;
 
 export function SetupShell({
   businessName,
@@ -42,7 +42,7 @@ export function SetupShell({
       <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <header>
           <p className="text-xs uppercase tracking-wider text-brand-olive">
-            {businessName}
+            {businessName || "Welcome to OnUsClub"}
           </p>
           {/* Plain apostrophes: these are JS strings, not JSX text, so an
               &apos; entity would be printed literally. */}
@@ -52,7 +52,7 @@ export function SetupShell({
           <p className="text-sm text-brand-olive mt-2">
             {allDone
               ? "Everything is ready. You can change any of it later."
-              : "Three short steps. You can change everything later."}
+              : "A few short steps. You can change everything later."}
           </p>
         </header>
 

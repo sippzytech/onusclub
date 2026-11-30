@@ -38,7 +38,7 @@ export function ResetPasswordForm({ token }: { token: string }): JSX.Element {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <Field id="reset-password" label="New password" hint="At least 8 characters.">
+      <Field id="reset-password" label="New password">
         <PasswordInput
           id="reset-password"
           required
