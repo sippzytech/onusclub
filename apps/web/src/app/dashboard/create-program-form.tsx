@@ -3,10 +3,24 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { MAX_STAMPS_REQUIRED } from "@onusclub/shared";
+import { ErrorNote, inputClass, primaryButtonClass } from "@/components/auth/auth-ui";
+import { LivePreview } from "./setup/live-preview";
 
 type ProgramType = "stamp" | "points";
 
-export function CreateProgramForm(): JSX.Element {
+const labelClass = "mb-1.5 block text-sm font-semibold text-brand-green";
+const hintClass = "mt-1.5 text-xs text-brand-olive";
+
+export function CreateProgramForm({
+  previewBusinessName,
+  previewLogoUrl,
+  previewBannerUrl,
+}: {
+  /** When given (setup), the live wallet card is shown beside the form. */
+  previewBusinessName?: string;
+  previewLogoUrl?: string | null;
+  previewBannerUrl?: string | null;
+} = {}): JSX.Element {
   const router = useRouter();
   const [programType, setProgramType] = useState<ProgramType>("stamp");
   const [name, setName] = useState("");
@@ -60,7 +74,7 @@ export function CreateProgramForm(): JSX.Element {
     setPending(false);
     if (!res.ok) {
       const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(errBody.error ?? "could not create offer");
+      setError(errBody.error ?? "We couldn’t create the offer. Please try again.");
       return;
     }
     // Reset to a sensible default for the next entry.
@@ -74,29 +88,28 @@ export function CreateProgramForm(): JSX.Element {
     router.refresh();
   }
 
-  return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-md border border-gray-200 bg-white p-4">
-      {/* Offer type selector */}
+  const form = (
+    <form onSubmit={onSubmit} className="space-y-5">
+      {/* Offer type: a segmented switch */}
       <div>
-        <label className="block text-sm font-medium text-gray-800">Offer type</label>
-        <div className="mt-1 grid grid-cols-2 gap-2">
+        <span className={labelClass}>Offer type</span>
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-brand-cream p-1">
           {(["stamp", "points"] as const).map((t) => (
             <button
               type="button"
               key={t}
               onClick={() => setProgramType(t)}
+              aria-pressed={programType === t}
               className={
-                "rounded-md border px-3 py-2 text-sm font-medium transition " +
-                (programType === t
-                  ? "border-gray-900 bg-gray-900 text-white"
-                  : "border-gray-300 bg-white text-gray-800 hover:border-gray-500")
+                "h-10 rounded-full text-sm font-semibold transition-colors " +
+                (programType === t ? "bg-brand-green text-white shadow-sm" : "text-brand-olive hover:text-brand-green")
               }
             >
               {t === "stamp" ? "Stamps" : "Points"}
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-gray-500">
+        <p className={hintClass}>
           {programType === "stamp"
             ? "Customer earns 1 stamp per visit. Reward at the stamp threshold."
             : "Customer earns points per €1 spent. Reward at the points threshold."}
@@ -104,58 +117,79 @@ export function CreateProgramForm(): JSX.Element {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-800">Offer name</label>
+        <label htmlFor="offer-name" className={labelClass}>Offer name</label>
         <input
+          id="offer-name"
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-          placeholder={programType === "stamp" ? "Coffee stamp card" : "Brunch points"}
+          className={inputClass}
+          placeholder={programType === "stamp" ? "e.g. Coffee stamp card" : "e.g. Brunch points"}
         />
       </div>
 
       {programType === "stamp" ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium text-gray-800">Stamps required</label>
-            <input
-              required
-              type="number"
-              min={1}
-              max={MAX_STAMPS_REQUIRED}
-              value={stampsRequired}
-              onChange={(e) => setStampsRequired(parseInt(e.target.value, 10))}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-            />
+            <label htmlFor="offer-stamps" className={labelClass}>Stamps required</label>
+            {/* A stepper rather than a bare number box: the range is small and
+                fixed, and tapping is easier than typing on a phone. */}
+            <div className="flex h-12 items-center rounded-xl border border-brand-green/15 bg-white">
+              <button
+                type="button"
+                aria-label="Fewer stamps"
+                onClick={() => setStampsRequired((n) => Math.max(1, (Number.isNaN(n) ? 1 : n) - 1))}
+                className="grid h-full w-12 place-items-center text-xl text-brand-green hover:bg-brand-cream/60 rounded-l-xl"
+              >
+                −
+              </button>
+              <input
+                id="offer-stamps"
+                required
+                type="number"
+                min={1}
+                max={MAX_STAMPS_REQUIRED}
+                value={stampsRequired}
+                onChange={(e) => setStampsRequired(parseInt(e.target.value, 10))}
+                className="h-full min-w-0 flex-1 border-x border-brand-green/10 bg-transparent text-center text-[17px] font-bold tabular-nums text-brand-green focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label="More stamps"
+                onClick={() => setStampsRequired((n) => Math.min(MAX_STAMPS_REQUIRED, (Number.isNaN(n) ? 0 : n) + 1))}
+                className="grid h-full w-12 place-items-center text-xl text-brand-green hover:bg-brand-cream/60 rounded-r-xl"
+              >
+                +
+              </button>
+            </div>
             {/* Said up front rather than as a validation error after the fact —
                 the number is a design constraint the owner cannot guess. */}
-            <p className="mt-1 text-xs text-gray-500">
-              Between 1 and {MAX_STAMPS_REQUIRED}, so the stamps stay big enough to read on
-              the card.
+            <p className={hintClass}>
+              Between 1 and {MAX_STAMPS_REQUIRED}, so the stamps stay big enough to read on the card.
             </p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-800">Expiry (optional)</label>
+            <label htmlFor="offer-expiry" className={labelClass}>Expiry (optional)</label>
             <input
+              id="offer-expiry"
               type="number"
               min={1}
               max={3650}
               value={expiryDays}
               onChange={(e) => setExpiryDays(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-              placeholder="days of inactivity"
+              className={inputClass}
+              placeholder="Days of inactivity"
             />
-            <p className="mt-1 text-xs text-gray-500">
-              Leave blank for cards that never expire.
-            </p>
+            <p className={hintClass}>Leave blank for cards that never expire.</p>
           </div>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-gray-800">Points per €1</label>
+              <label htmlFor="offer-ppe" className={labelClass}>Points per €1</label>
               <input
+                id="offer-ppe"
                 required
                 type="number"
                 step="0.01"
@@ -163,71 +197,80 @@ export function CreateProgramForm(): JSX.Element {
                 max={1000}
                 value={pointsPerEuro}
                 onChange={(e) => setPointsPerEuro(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                className={inputClass}
               />
-              <p className="mt-1 text-xs text-gray-500">
-                e.g. 1 = each €1 earns 1 point. 10 = each €1 earns 10 points.
-              </p>
+              <p className={hintClass}>e.g. 1 = each €1 earns 1 point. 10 = each €1 earns 10 points.</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-800">
-                Points for reward
-              </label>
+              <label htmlFor="offer-target" className={labelClass}>Points for reward</label>
               <input
+                id="offer-target"
                 required
                 type="number"
                 min={1}
                 max={1_000_000}
                 value={pointsForReward}
                 onChange={(e) => setPointsForReward(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                className={inputClass}
                 placeholder="100"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-800">
-              Points expire after (optional)
-            </label>
+            <label htmlFor="offer-batch-expiry" className={labelClass}>Points expire after (optional)</label>
             <input
+              id="offer-batch-expiry"
               type="number"
               min={1}
               max={3650}
               value={batchExpiryDays}
               onChange={(e) => setBatchExpiryDays(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-              placeholder="days from when each batch was earned"
+              className={inputClass}
+              placeholder="Days from when each batch was earned"
             />
-            <p className="mt-1 text-xs text-gray-500">
-              Each batch of points expires this many days after the transaction.
-              Leave blank for points that never expire.
+            <p className={hintClass}>
+              Each batch of points expires this many days after the transaction. Leave blank for points that never
+              expire.
             </p>
           </div>
         </>
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-800">Reward</label>
+        <label htmlFor="offer-reward" className={labelClass}>Reward</label>
         <input
+          id="offer-reward"
           required
           value={rewardText}
           onChange={(e) => setRewardText(e.target.value)}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-          placeholder="A free coffee"
+          className={inputClass}
+          placeholder="e.g. A free coffee"
         />
       </div>
-      {error ? (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </div>
-      ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
-      >
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
+      <button type="submit" disabled={pending} className={`${primaryButtonClass} sm:w-auto sm:px-8`}>
         {pending ? "Creating…" : "Create offer"}
       </button>
     </form>
+  );
+
+  if (previewBusinessName === undefined) return form;
+
+  const target = programType === "stamp" ? (Number.isNaN(stampsRequired) ? 1 : stampsRequired) : Number(pointsForReward) || 100;
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
+      {form}
+      <div className="lg:sticky lg:top-6">
+        <LivePreview
+          businessName={previewBusinessName}
+          programName={name}
+          rewardText={rewardText}
+          target={Math.min(Math.max(target, 1), programType === "stamp" ? MAX_STAMPS_REQUIRED : target)}
+          programType={programType}
+          logoUrl={previewLogoUrl}
+          bannerUrl={previewBannerUrl}
+        />
+      </div>
+    </div>
   );
 }

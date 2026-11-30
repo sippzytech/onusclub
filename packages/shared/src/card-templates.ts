@@ -70,7 +70,7 @@ function design(
     stampFilledColor: filled,
     stampEmptyColor: opts.empty ?? fg,
     badgeStyle: opts.badge ?? "filled",
-    pattern: "icon-tile",
+    pattern: null,
     patternOpacity: opts.opacity ?? 0.12,
   };
 }

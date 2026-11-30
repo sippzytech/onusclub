@@ -1,6 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import {
+  BusinessProfileInput,
+  type BusinessProfileResult,
   MerchantBrandingInput,
   MerchantPreferencesInput,
   type Merchant,
@@ -21,8 +23,11 @@ import { ApiError } from "../errors.js";
 import { env } from "../config.js";
 import { inspectImage } from "../merchants/image.js";
 import { loadLogoUrl } from "../merchants/logo.js";
+import { loadBannerUrl } from "../merchants/banner.js";
 import { isPlatformAdmin } from "../admin/authorize.js";
 import { loadEmailHealth } from "../email/health.js";
+import { sendWelcomeEmail } from "../email/welcome.js";
+import { generateUniqueSlug } from "../auth/slug.js";
 
 export const meRouter: Router = Router();
 
@@ -307,6 +312,7 @@ meRouter.get(
       // Derived from merchant_assets.version on every read, never stored —
       // see merchants/logo.ts for the staleness bug that caused.
       logoUrl: await loadLogoUrl(ctx.merchantId),
+      bannerUrl: await loadBannerUrl(ctx.merchantId),
     });
   }
 );
@@ -344,6 +350,28 @@ meRouter.patch(
       }
     }
 
+    if (input.bannerBase64 !== undefined) {
+      if (input.bannerBase64 === null) {
+        await pool.execute("DELETE FROM merchant_assets WHERE merchant_id = ? AND kind = 'banner'", [
+          ctx.merchantId,
+        ]);
+      } else {
+        const buf = Buffer.from(input.bannerBase64, "base64");
+        // Same checks as the logo, from the file's own header. The banner is
+        // drawn into wallet artwork, so it gets no more trust than the logo.
+        const checked = inspectImage(buf);
+        if (!checked.ok) throw ApiError.badRequest(checked.reason);
+        await pool.execute<ResultSetHeader>(
+          `INSERT INTO merchant_assets (merchant_id, kind, content_type, bytes, version)
+           VALUES (?, 'banner', ?, ?, ?)
+           ON DUPLICATE KEY UPDATE content_type = VALUES(content_type),
+                                   bytes = VALUES(bytes),
+                                   version = VALUES(version)`,
+          [ctx.merchantId, checked.info.contentType, buf, checked.version]
+        );
+      }
+    }
+
     if (input.brandColor !== undefined) {
       await pool.execute("UPDATE merchants SET brand_color = ? WHERE id = ?", [
         input.brandColor,
@@ -358,6 +386,97 @@ meRouter.patch(
     return res.json({
       brandColor: rows[0]?.brand_color ?? null,
       logoUrl: await loadLogoUrl(ctx.merchantId),
+      bannerUrl: await loadBannerUrl(ctx.merchantId),
     });
+  }
+);
+
+/**
+ * Setup's first screen: name the business, pick its type, and (for password
+ * accounts) give the owner's name.
+ *
+ * The public signup link is created HERE, the first time a name is set, and
+ * never again: once a QR code is printed the link must not move, so a later
+ * rename keeps the slug. That is also when the welcome email goes out, because
+ * its whole point is that link.
+ *
+ * Owner only: staff can sign in and stamp, but not rename the café.
+ */
+interface BusinessRow extends RowDataPacket {
+  business_name: string;
+  public_slug: string | null;
+  owner_email: string;
+}
+interface StaffNameRow extends RowDataPacket {
+  name: string | null;
+  google_sub: string | null;
+}
+
+meRouter.put(
+  "/business",
+  requireAuth,
+  async (req: Request, res: Response<BusinessProfileResult>) => {
+    const ctx = authContext(req);
+    if (ctx.role !== "owner") throw ApiError.unauthorized("only the owner can change the business details");
+    const input = BusinessProfileInput.parse(req.body);
+
+    const [staff] = await pool.execute<StaffNameRow[]>(
+      "SELECT name, google_sub FROM staff_users WHERE id = ? AND merchant_id = ? LIMIT 1",
+      [ctx.userId, ctx.merchantId]
+    );
+    const me = staff[0];
+    if (!me) throw ApiError.unauthorized();
+    // A Google account's name is Google's; a password account must have one.
+    const ownerName = me.google_sub ? null : input.ownerName ?? null;
+    if (!me.google_sub && !ownerName && !me.name) {
+      throw ApiError.badRequest("please add your name");
+    }
+
+    const conn = await pool.getConnection();
+    let created: { slug: string; email: string } | null = null;
+    let slug: string;
+    try {
+      await conn.beginTransaction();
+      // Locked so two quick saves cannot both see "no slug" and mint two.
+      const [rows] = await conn.execute<BusinessRow[]>(
+        "SELECT business_name, public_slug, owner_email FROM merchants WHERE id = ? FOR UPDATE",
+        [ctx.merchantId]
+      );
+      const m = rows[0];
+      if (!m) throw ApiError.notFound("merchant not found");
+
+      slug = m.public_slug ?? (await generateUniqueSlug(input.businessName));
+      if (!m.public_slug) created = { slug, email: m.owner_email };
+
+      await conn.execute<ResultSetHeader>(
+        "UPDATE merchants SET business_name = ?, business_type = ?, public_slug = ? WHERE id = ?",
+        [input.businessName, input.businessType, slug, ctx.merchantId]
+      );
+      if (ownerName) {
+        await conn.execute<ResultSetHeader>(
+          "UPDATE staff_users SET name = ? WHERE id = ? AND merchant_id = ?",
+          [ownerName, ctx.userId, ctx.merchantId]
+        );
+      }
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+
+    if (created) {
+      sendWelcomeEmail({
+        merchantId: ctx.merchantId,
+        to: created.email,
+        name: ownerName ?? me.name,
+        businessName: input.businessName,
+        publicSlug: created.slug,
+        google: Boolean(me.google_sub),
+      });
+    }
+
+    return res.json({ businessName: input.businessName, businessType: input.businessType, publicSlug: slug });
   }
 );

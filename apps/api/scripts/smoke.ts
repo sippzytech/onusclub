@@ -668,6 +668,61 @@ async function main(): Promise<void> {
   assert(pwSignup.publicSlug.length > 5, "no public slug");
   assert(pwSignup.publicSlug.includes("-"), "public slug should be kebab+suffix");
 
+  // ---------- Signup without a business name; setup names it ----------
+  // Signup asks only for email and password. The café exists with no name
+  // and no public link until PUT /v1/me/business, and no program (the thing
+  // that puts the name on wallet passes) can be created before that.
+
+  console.log("→ password signup without a business name → no slug yet");
+  const bareEmail = `bare-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+  const bare = await call<{ jwt: string; publicSlug: string; merchant: { businessName: string } }>(
+    "POST",
+    "/v1/auth/signup",
+    { ownerEmail: bareEmail, password: "correct-horse-battery-staple" }
+  );
+  assert(bare.publicSlug === "", "an unnamed café must not have a public link yet");
+  assert(bare.merchant.businessName === "", "an unnamed café must have business name ''");
+
+  console.log("→ program before the business is named → 400");
+  let unnamedProgramBlocked = false;
+  try {
+    await call("POST", "/v1/programs", { name: "Too early", rewardText: "Nothing", stampsRequired: 6 }, bare.jwt);
+  } catch (err) {
+    unnamedProgramBlocked = String(err).includes("400");
+  }
+  assert(unnamedProgramBlocked, "a program was created for a café with no name");
+
+  console.log("→ PUT /v1/me/business without an owner name (password account) → 400");
+  let noOwnerNameBlocked = false;
+  try {
+    await call("PUT", "/v1/me/business", { businessName: "Bare Café", businessType: "cafe" }, bare.jwt);
+  } catch (err) {
+    noOwnerNameBlocked = String(err).includes("400");
+  }
+  assert(noOwnerNameBlocked, "a password account was named without an owner name");
+
+  console.log("→ PUT /v1/me/business names the café and creates its link");
+  const named = await call<{ businessName: string; businessType: string; publicSlug: string }>(
+    "PUT",
+    "/v1/me/business",
+    { businessName: "Bare Café", businessType: "cafe", ownerName: "Bare Owner" },
+    bare.jwt
+  );
+  assert(named.publicSlug.startsWith("bare-cafe-"), `unexpected slug ${named.publicSlug}`);
+  assert(named.businessType === "cafe", "business type not stored");
+
+  console.log("→ renaming keeps the public link (printed QR codes must not break)");
+  const renamed = await call<{ publicSlug: string }>(
+    "PUT",
+    "/v1/me/business",
+    { businessName: "Bare Café Renamed", businessType: "bakery", ownerName: "Bare Owner" },
+    bare.jwt
+  );
+  assert(renamed.publicSlug === named.publicSlug, "renaming changed the public link");
+
+  console.log("→ program after naming → allowed");
+  await call("POST", "/v1/programs", { name: "Now named", rewardText: "Free coffee", stampsRequired: 6 }, bare.jwt);
+
   console.log("→ duplicate password signup → 409");
   let pwDupBlocked = false;
   try {

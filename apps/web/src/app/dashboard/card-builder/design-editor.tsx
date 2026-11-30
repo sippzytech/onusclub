@@ -23,6 +23,9 @@ interface Props {
   target: number;
   initialDesign: Partial<CardDesign>;
   brandColor?: string | null;
+  /** The café's logo and banner, so the preview matches the real pass. */
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
 }
 
 const BADGE_STYLES: { id: BadgeStyle; label: string }[] = [
@@ -40,6 +43,8 @@ export function DesignEditor({
   target,
   initialDesign,
   brandColor,
+  logoUrl,
+  bannerUrl,
 }: Props): JSX.Element {
   const router = useRouter();
   // The editor works on a full design object so every control is always
@@ -105,6 +110,8 @@ export function DesignEditor({
           target={target}
           programType={programType}
           design={design}
+          logoUrl={logoUrl}
+          bannerUrl={bannerUrl}
         />
         <p className="mt-2 text-center text-xs text-brand-olive/70">
           Live preview · {sample}/{target}
@@ -188,37 +195,6 @@ export function DesignEditor({
               </div>
             </div>
 
-            <div>
-              <label className="flex items-center gap-2 text-sm text-brand-green">
-                <input
-                  type="checkbox"
-                  checked={design.pattern === "icon-tile"}
-                  onChange={(e) =>
-                    set("pattern", e.target.checked ? "icon-tile" : null)
-                  }
-                  className="h-4 w-4 rounded border-brand-green/30"
-                />
-                Tiled background pattern
-              </label>
-              {design.pattern === "icon-tile" ? (
-                <div className="mt-2 flex items-center gap-3">
-                  <input
-                    type="range"
-                    min={0.04}
-                    max={0.4}
-                    step={0.02}
-                    value={design.patternOpacity}
-                    onChange={(e) =>
-                      set("patternOpacity", Number(e.target.value))
-                    }
-                    className="w-48"
-                  />
-                  <span className="text-xs tabular-nums text-brand-olive">
-                    {Math.round(design.patternOpacity * 100)}%
-                  </span>
-                </div>
-              ) : null}
-            </div>
           </>
         ) : null}
 
@@ -259,7 +235,7 @@ export function DesignEditor({
           </button>
           {saved ? (
             <span className="text-sm text-emerald-700">
-              Saved — customer cards updated.
+              Saved. Your customers’ cards are updated.
             </span>
           ) : null}
         </div>

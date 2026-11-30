@@ -16,12 +16,16 @@ test.describe("onboarding checklist", () => {
 
     await page.goto("/signup");
     // By label, now that every field is properly associated with one.
-    await page.getByLabel("Business name").fill(`E2E Signup ${s}`);
+    // Signup creates the login only; setup's first screen names the business.
     await page.getByLabel("Your email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-    // The form has a confirm field; omitting it was why this first failed.
     await page.getByLabel("Confirm password").fill(PASSWORD);
-    await page.getByRole("button", { name: /create|sign up|get started/i }).click();
+    await page.getByRole("button", { name: /create account/i }).click();
+    await page.waitForURL(/\/dashboard\/setup/, { timeout: 30_000 });
+    await page.getByLabel("Your name").fill(`E2E Owner ${s}`);
+    await page.getByLabel("Business name").fill(`E2E Signup ${s}`);
+    await page.getByRole("button", { name: "Café", exact: true }).click();
+    await page.getByRole("button", { name: /save and continue/i }).click();
 
     // A BRAND NEW café goes to guided setup, not the dashboard. This is the
     // fix for "the main and big confusing part is onboarding a café" — the

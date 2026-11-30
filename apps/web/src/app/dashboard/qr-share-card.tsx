@@ -23,62 +23,59 @@ export function QrShareCard({ publicUrl }: { publicUrl: string }): JSX.Element {
     const dataUrl = await QRCode.toDataURL(publicUrl, { margin: 2, width: 1024 });
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = "stampdeck-signup-qr.png";
+    a.download = "onusclub-signup-qr.png";
     document.body.appendChild(a);
     a.click();
     a.remove();
   }
 
   return (
-    <section className="rounded-md border border-gray-200 bg-white p-6">
-      <div className="flex flex-col md:flex-row items-start gap-8">
-        <div className="shrink-0 mx-auto md:mx-0">
+    <section className="grid items-center gap-8 rounded-[28px] bg-brand-cream/70 p-6 sm:p-8 md:grid-cols-[auto_1fr]">
+      <div className="mx-auto md:mx-0">
+        <div className="rounded-[24px] bg-white p-4 shadow-[0_24px_50px_-30px_rgba(13,28,19,0.45)] ring-1 ring-brand-green/5">
           {qrSvg ? (
-            <div
-              className="w-[200px] h-[200px] bg-white rounded p-3 border border-gray-100"
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
-            />
+            <div className="h-[200px] w-[200px]" dangerouslySetInnerHTML={{ __html: qrSvg }} />
           ) : (
-            <div className="w-[200px] h-[200px] bg-gray-100 rounded animate-pulse" />
+            <div className="h-[200px] w-[200px] animate-pulse rounded-xl bg-brand-cream" />
           )}
         </div>
-        <div className="flex-1 min-w-0 space-y-3">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-gray-500">Customer signup</p>
-            <h3 className="text-base font-medium text-gray-900 mt-1">
-              Your QR code
-            </h3>
-          </div>
-          <p className="text-sm text-gray-600">
-            Print this and put it on your counter. Customers scan with their phone,
-            fill in their details, and the loyalty card lands in their Google Wallet —
-            no app to download.
-          </p>
-          <p className="text-xs text-gray-500 break-all border-t border-gray-100 pt-3">
-            {publicUrl}
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              onClick={() => void downloadPng()}
-              className="rounded-md bg-gray-900 px-3 py-2 text-xs font-medium text-white hover:bg-gray-800"
-            >
-              Download PNG
-            </button>
-            <button
-              onClick={() => void copyUrl()}
-              className="rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-800 hover:bg-gray-50"
-            >
-              {copied ? "Copied!" : "Copy link"}
-            </button>
-            <a
-              href={publicUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-800 hover:bg-gray-50"
-            >
-              Preview
-            </a>
-          </div>
+        <p className="mt-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-brand-olive">
+          Scan to join
+        </p>
+      </div>
+      <div className="min-w-0 space-y-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-gold">Customer signup</p>
+          <h3 className="mt-1 text-[22px] font-extrabold tracking-tight text-brand-green">Your QR code</h3>
+        </div>
+        <p className="text-[15px] leading-relaxed text-brand-olive">
+          Put this by the till. Customers scan it, fill in a short form, and the card goes straight into their
+          wallet.
+        </p>
+        <p className="break-all rounded-xl bg-white px-4 py-3 text-sm text-brand-green ring-1 ring-brand-green/10">
+          {publicUrl}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => void downloadPng()}
+            className="inline-flex h-11 items-center rounded-full bg-brand-green px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-green-deep"
+          >
+            Download PNG
+          </button>
+          <button
+            onClick={() => void copyUrl()}
+            className="inline-flex h-11 items-center rounded-full border border-brand-green/15 bg-white px-5 text-sm font-semibold text-brand-green transition-colors hover:border-brand-gold"
+          >
+            {copied ? "Copied!" : "Copy link"}
+          </button>
+          <a
+            href={publicUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-11 items-center rounded-full border border-brand-green/15 bg-white px-5 text-sm font-semibold text-brand-green transition-colors hover:border-brand-gold"
+          >
+            Preview
+          </a>
         </div>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CardDesign, Program } from "@onusclub/shared";
+import type { CardDesign, Program, MerchantBranding } from "@onusclub/shared";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { CreateProgramForm } from "../create-program-form";
@@ -47,6 +47,9 @@ interface ProgramConfig {
 export default async function CardBuilderPage(): Promise<JSX.Element> {
   const { jwt, user, merchant, publicSlug, preferences, trial } = await requireSession();
   const { programs } = await apiFetch<{ programs: Program[] }>("/v1/programs", { jwt });
+  // For the preview's logo and banner. Allowed to fail: the editor must still
+  // open without them.
+  const branding = await apiFetch<MerchantBranding>("/v1/me/branding", { jwt }).catch(() => null);
 
   const hasPrograms = programs.length > 0;
 
@@ -140,6 +143,8 @@ export default async function CardBuilderPage(): Promise<JSX.Element> {
                           programType={isPoints ? "points" : "stamp"}
                           target={target}
                           initialDesign={cfg?.design ?? {}}
+                          logoUrl={branding?.logoUrl ?? null}
+                          bannerUrl={branding?.bannerUrl ?? null}
                         />
                       </div>
                     </li>

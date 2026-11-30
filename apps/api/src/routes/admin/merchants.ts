@@ -31,7 +31,7 @@ import { pool } from "../../db/pool.js";
 import { ApiError } from "../../errors.js";
 import { env } from "../../config.js";
 import { logger } from "../../logger.js";
-import { adminContext } from "../../admin/authorize.js";
+import { adminContext, merchantHoldsPlatformAdmin } from "../../admin/authorize.js";
 import { deleteCodeMatches, setDeleteCode } from "../../admin/settings.js";
 import { deleteCodeLimiter } from "../../http/rate-limit.js";
 import { writeAuditLog, writeAuditLogPooled } from "../../admin/audit.js";
@@ -532,10 +532,6 @@ adminMerchantsRouter.get("/:id", async (req: Request, res: Response<AdminMerchan
 // have: a tombstone, an audit row, and two refusals.
 // ---------------------------------------------------------------------------
 
-interface PlatformAdminInMerchantRow extends RowDataPacket {
-  n: number;
-}
-
 interface DeleteTargetRow extends RowDataPacket {
   id: string;
   business_name: string;
@@ -549,7 +545,7 @@ adminMerchantsRouter.delete(
     const input = MerchantDeleteInput.parse(req.body);
     const merchantId = req.params.id;
 
-    // 🚨 Refusal 1: never delete your own café. `platform_admins` cascades
+    // 🚨 Refusal 1: never delete your own café. The platform-admin grant cascades
     // from `staff_users`, which cascades from `merchants` — so this would
     // revoke the deleter's own admin access, and granting it back is SQL-only.
     if (merchantId === actor.merchantId) {
@@ -570,14 +566,7 @@ adminMerchantsRouter.delete(
     // platform admin whose staff account lives in this café, not just the
     // caller. Nothing would error; they would simply start getting 404s from
     // /v1/admin and have no way back in through the product.
-    const [admins] = await pool.execute<PlatformAdminInMerchantRow[]>(
-      `SELECT COUNT(*) AS n
-         FROM platform_admins pa
-         JOIN staff_users su ON su.id = pa.staff_user_id
-        WHERE su.merchant_id = ?`,
-      [merchantId]
-    );
-    if (admins[0].n > 0) {
+    if (await merchantHoldsPlatformAdmin(merchantId)) {
       throw ApiError.badRequest(
         "a platform admin's account lives in this café — deleting it would revoke their " +
           "access with no way to restore it from the product. Move or revoke them first."

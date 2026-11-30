@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { GoogleButton } from "@/components/google-button";
+import { ErrorNote, Field, PasswordInput, inputClass, primaryButtonClass } from "@/components/auth/auth-ui";
 
 export function LoginForm({ googleClientId }: { googleClientId: string }): JSX.Element {
   const [email, setEmail] = useState("");
@@ -22,7 +23,7 @@ export function LoginForm({ googleClientId }: { googleClientId: string }): JSX.E
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not sign in with Google");
+      setError(body.error ?? "Google sign-in didn’t work. Please try again.");
       setPending(false);
       return;
     }
@@ -48,96 +49,72 @@ export function LoginForm({ googleClientId }: { googleClientId: string }): JSX.E
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not sign in");
+      setError(body.error ?? "That email and password don’t match.");
       setPending(false);
       return;
     }
     window.location.href = "/dashboard";
   }
 
-  const inputClass =
-    "mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40";
-  const labelClass = "block text-sm font-medium text-brand-green";
-
   return (
     <div className="space-y-4">
-      {/* Google above the form: it is one tap against three fields, so it goes
-          where the eye lands first. The password form stays complete below —
-          Google refuses to run inside embedded webviews, and an owner locked
-          out of their Google account still has to be able to get in. */}
-      <GoogleButton
-        clientId={googleClientId}
-        onCredential={onGoogle}
-        text="signin_with"
-        disabled={pending}
-      />
-      {googleClientId !== "" ? (
-        <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-brand-green/10" />
-          <span className="text-xs text-brand-olive">or</span>
-          <span className="h-px flex-1 bg-brand-green/10" />
-        </div>
-      ) : null}
-
       {noGoogleAccount ? (
-        <div className="rounded-lg border border-brand-gold/40 bg-brand-gold/10 p-3 text-sm text-brand-green">
+        <div className="rounded-xl border border-brand-gold/40 bg-brand-gold/10 px-4 py-3 text-sm text-brand-green">
           No OnUsClub account uses that Google address yet.{" "}
-          <Link href="/signup" className="underline underline-offset-4">
+          <Link href="/signup" className="font-semibold underline underline-offset-4">
             Create one
           </Link>
           .
         </div>
       ) : null}
 
+      {/* The form comes first: most owners sign in with email and password,
+          and a Google button above it, split by an "or" divider, read as two
+          competing choices. Google sits directly under the primary button
+          instead. Both stay: Google will not run in embedded webviews, and an
+          owner locked out of Google still has to be able to get in. */}
       <form onSubmit={onSubmit} className="space-y-4">
-      {/* htmlFor/id on both: without the association a screen reader reads an
-          unlabelled text box, and the visible "Email" above it is decoration.
-          It also means clicking the label focuses the field. */}
-      <div>
-        <label htmlFor="login-email" className={labelClass}>
-          Email
-        </label>
-        <input
-          id="login-email"
-          name="email"
-          autoComplete="email"
-          required
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className={inputClass}
-          placeholder="you@example.com"
-        />
-      </div>
-      <div>
-        <label htmlFor="login-password" className={labelClass}>
-          Password
-        </label>
-        <input
+        {/* htmlFor/id on both: the e2e helpers and screen readers find these
+            fields by their labels. */}
+        <Field id="login-email" label="Email">
+          <input
+            id="login-email"
+            name="email"
+            autoComplete="email"
+            required
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+            placeholder="name@yourbusiness.com"
+          />
+        </Field>
+        <Field
           id="login-password"
-          name="password"
-          autoComplete="current-password"
-          required
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={inputClass}
-          placeholder="Your password"
-        />
-      </div>
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </div>
-      ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-full bg-brand-green px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-green-deep disabled:opacity-50 transition-colors"
-      >
-        {pending ? "Signing in…" : "Sign in"}
-      </button>
+          label="Password"
+          action={
+            <Link href="/forgot-password" className="text-xs font-semibold text-brand-gold hover:text-brand-green">
+              Forgot password?
+            </Link>
+          }
+        >
+          <PasswordInput
+            id="login-password"
+            name="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Your password"
+          />
+        </Field>
+        {error ? <ErrorNote>{error}</ErrorNote> : null}
+        <button type="submit" disabled={pending} className={primaryButtonClass}>
+          {pending ? "Signing in…" : "Sign in"}
+        </button>
       </form>
+
+      <GoogleButton clientId={googleClientId} onCredential={onGoogle} text="continue_with" disabled={pending} fullWidth />
     </div>
   );
 }

@@ -92,6 +92,7 @@ export function GoogleButton({
   onCredential,
   text = "continue_with",
   disabled = false,
+  fullWidth = false,
 }: {
   /** From the server component. Empty string means the feature is off. */
   clientId: string;
@@ -99,6 +100,8 @@ export function GoogleButton({
   onCredential: (idToken: string) => void | Promise<void>;
   text?: "signin_with" | "signup_with" | "continue_with";
   disabled?: boolean;
+  /** Stretch to the container's width (Google caps the button at 400px). */
+  fullWidth?: boolean;
 }): JSX.Element | null {
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
@@ -140,6 +143,10 @@ export function GoogleButton({
           text,
           shape: "pill",
           logo_alignment: "center",
+          // Google only accepts a pixel width, 200–400, so measure the slot.
+          ...(fullWidth
+            ? { width: Math.max(200, Math.min(400, Math.floor(container.current.offsetWidth))) }
+            : {}),
         });
       })
       .catch(() => {
@@ -153,10 +160,28 @@ export function GoogleButton({
     return () => {
       cancelled = true;
     };
-  }, [clientId, text]);
+  }, [clientId, text, fullWidth]);
 
   // Nothing rendered at all when the deployment has no client id, so a café
-  // never sees a button that cannot work.
+  // never sees a button that cannot work. Development is the exception: local
+  // stacks rarely have a client id, and without a stand-in the page layout
+  // there cannot be judged. The stand-in is inert and never ships.
+  if (clientId === "" && process.env.NODE_ENV !== "production") {
+    return (
+      <div
+        title="Google sign-in is not configured locally; the real button renders here in production."
+        className="flex h-11 w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-full border border-[#dadce0] bg-white text-sm font-medium text-[#3c4043]"
+      >
+        <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden>
+          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.7 17.8 9.5 24 9.5z" />
+          <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
+          <path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.2z" />
+          <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z" />
+        </svg>
+        Continue with Google
+      </div>
+    );
+  }
   if (clientId === "" || failed) return null;
 
   return (

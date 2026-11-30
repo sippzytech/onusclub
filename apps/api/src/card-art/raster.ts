@@ -1,6 +1,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { DEFAULT_CARD_DESIGN, renderCardStrip, type CardDesign } from "@onusclub/shared";
 import { logger } from "../logger.js";
+import type { BannerArt } from "../merchants/banner.js";
 
 /**
  * SVG → PNG for wallet pass artwork.
@@ -66,17 +67,29 @@ export interface StripSet {
  *   1 — original.
  *   2 — Apple strip 375×123 → 375×144 and the 9% horizontal safe zone, after
  *       badges were found cropped on a real iPhone.
+ *   3 — optional banner photo behind the stamps (dark overlay, dark backing
+ *       per badge). Cards without a banner render as before, but the bump
+ *       makes Google refetch every hero once so nothing is left half-way.
+ *   4 — the tiled icon pattern behind the stamps is no longer drawn.
  */
-const ART_VERSION = 2;
+const ART_VERSION = 4;
 
 // Small bounded LRU. Strips are ~30-90KB each, so a few hundred entries is a
 // handful of MB — cheap next to re-rasterising on every pass refresh.
 const MAX_ENTRIES = 240;
 const cache = new Map<string, StripSet>();
 
-function cacheKey(design: CardDesign, current: number, total: number): string {
+function cacheKey(
+  design: CardDesign,
+  current: number,
+  total: number,
+  banner?: BannerArt | null
+): string {
   return [
     `v${ART_VERSION}`,
+    // The photo's content hash: a new banner is a new picture, so it must be
+    // a new cache entry and, for Google, a new URL.
+    banner?.version ?? "nobanner",
     current,
     total,
     design.stampIcon,
@@ -106,10 +119,11 @@ function rasterize(svg: string, scale: number): Buffer {
 export function buildStripSet(
   designPatch: Partial<CardDesign> | null | undefined,
   current: number,
-  total: number
+  total: number,
+  banner?: BannerArt | null
 ): StripSet | null {
   const design: CardDesign = { ...DEFAULT_CARD_DESIGN, ...(designPatch ?? {}) };
-  const key = cacheKey(design, current, total);
+  const key = cacheKey(design, current, total, banner);
 
   const hit = cache.get(key);
   if (hit) {
@@ -127,6 +141,7 @@ export function buildStripSet(
       design,
       width: STRIP_W,
       height: STRIP_H,
+      backgroundImage: banner?.dataUri ?? null,
     });
     const set: StripSet = {
       "strip.png": rasterize(svg, 1),
@@ -181,10 +196,11 @@ const HERO_MAX_ENTRIES = 240;
 export function buildHeroPng(
   designPatch: Partial<CardDesign> | null | undefined,
   current: number,
-  total: number
+  total: number,
+  banner?: BannerArt | null
 ): Buffer | null {
   const design: CardDesign = { ...DEFAULT_CARD_DESIGN, ...(designPatch ?? {}) };
-  const key = `hero|${cacheKey(design, current, total)}`;
+  const key = `hero|${cacheKey(design, current, total, banner)}`;
 
   const hit = heroCache.get(key);
   if (hit) {
@@ -200,6 +216,7 @@ export function buildHeroPng(
       design,
       width: HERO_W,
       height: HERO_H,
+      backgroundImage: banner?.dataUri ?? null,
     });
     const png = Buffer.from(
       new Resvg(svg, { fitTo: { mode: "width", value: HERO_W } }).render().asPng()
@@ -235,11 +252,12 @@ export function buildHeroPng(
 export function heroVersion(
   designPatch: Partial<CardDesign> | null | undefined,
   current: number,
-  total: number
+  total: number,
+  banner?: BannerArt | null
 ): string {
   const design: CardDesign = { ...DEFAULT_CARD_DESIGN, ...(designPatch ?? {}) };
   let hash = 0;
-  const key = cacheKey(design, current, total);
+  const key = cacheKey(design, current, total, banner);
   for (let i = 0; i < key.length; i += 1) {
     hash = (hash * 31 + key.charCodeAt(i)) | 0;
   }

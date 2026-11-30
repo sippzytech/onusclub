@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Merchant, SessionUser, TrialStatus } from "@onusclub/shared";
 import { DashboardNav } from "./dashboard-nav";
@@ -76,7 +77,13 @@ export function DashboardShell({
   isPlatformAdmin = false,
   children,
 }: Props): JSX.Element {
-  const initials = (merchant.businessName ?? "OC")
+  // A café that has not been named yet (signup asks only for email and
+  // password) goes to setup's first screen before anything else: every page
+  // in here assumes a business name, and the public link and wallet passes
+  // do not exist without one. The api enforces the same for programs.
+  if (merchant.businessName === "") redirect("/dashboard/setup");
+
+  const initials = (merchant.businessName || "OC")
     .split(/\s+/)
     .map((s) => s[0])
     .slice(0, 2)

@@ -23,7 +23,7 @@ import { createMerchant, createProgram } from "./helpers";
  */
 test.describe("public customer signup", () => {
   test("a customer can pick a birthday and get a card", async ({ page }) => {
-    const m = await createMerchant();
+    const m = await createMerchant("enrol-dob");
     await createProgram(m, 6);
 
     await page.goto(`/m/${m.publicSlug}`);
@@ -67,7 +67,7 @@ test.describe("public customer signup", () => {
   test("skipping the birthday is refused where the customer can see it", async ({
     page,
   }) => {
-    const m = await createMerchant();
+    const m = await createMerchant("enrol-nodob");
     await createProgram(m, 6);
 
     await page.goto(`/m/${m.publicSlug}`);

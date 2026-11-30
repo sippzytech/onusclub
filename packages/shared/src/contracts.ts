@@ -62,13 +62,64 @@ export type MerchantSignupResult = z.infer<typeof MerchantSignupResult>;
 
 // ---------- Password auth ----------
 
+/**
+ * The trades offered as chips at signup. Each id is a card-template id from
+ * card-templates.ts (so setup can open the matching template), plus "other".
+ * Stored as merchants.business_type; order here is the order of the chips.
+ */
+export const BUSINESS_TYPES = [
+  { id: "cafe", label: "Café" },
+  { id: "bakery", label: "Bakery" },
+  { id: "restaurant", label: "Restaurant" },
+  { id: "bar", label: "Bar" },
+  { id: "ice-cream", label: "Ice cream" },
+  { id: "juice-bar", label: "Juice bar" },
+  { id: "barber-shop", label: "Barber" },
+  { id: "hair-salon", label: "Hair salon" },
+  { id: "nail-studio", label: "Nail studio" },
+  { id: "beauty-salon", label: "Beauty & spa" },
+  { id: "gym", label: "Gym & fitness" },
+  { id: "clothing", label: "Shop" },
+  { id: "other", label: "Other" },
+] as const;
+export const BusinessType = z.enum(
+  BUSINESS_TYPES.map((t) => t.id) as [(typeof BUSINESS_TYPES)[number]["id"], ...(typeof BUSINESS_TYPES)[number]["id"][]]
+);
+export type BusinessType = z.infer<typeof BusinessType>;
+
 export const PasswordSignupInput = z.object({
-  businessName: z.string().min(1).max(200),
+  /**
+   * Optional: the signup page asks only for email and password, and setup's
+   * first screen names the business (PUT /v1/me/business). Until then the
+   * café has business_name '' and no public_slug.
+   */
+  businessName: z.string().min(1).max(200).optional(),
   ownerEmail: z.string().email().max(200),
   ownerName: z.string().max(200).optional(),
   password: z.string().min(8).max(200),
+  /** Optional so older clients keep working; the signup page always sends it. */
+  businessType: BusinessType.optional(),
 });
 export type PasswordSignupInput = z.infer<typeof PasswordSignupInput>;
+
+/**
+ * Setup's first screen. Names the business, records its type, and — the first
+ * time only — creates the public signup link from the name. The owner's own
+ * name is ignored for Google accounts, whose name comes from Google.
+ */
+export const BusinessProfileInput = z.object({
+  businessName: z.string().trim().min(1).max(200),
+  businessType: BusinessType,
+  ownerName: z.string().trim().min(1).max(200).optional(),
+});
+export type BusinessProfileInput = z.infer<typeof BusinessProfileInput>;
+
+export const BusinessProfileResult = z.object({
+  businessName: z.string(),
+  businessType: BusinessType,
+  publicSlug: z.string(),
+});
+export type BusinessProfileResult = z.infer<typeof BusinessProfileResult>;
 
 export const PasswordLoginInput = z.object({
   email: z.string().email().max(200),
@@ -103,6 +154,14 @@ export const GoogleAuthInput = z.object({
    * calls with the same token rather than one.
    */
   businessName: z.string().min(1).max(200).optional(),
+  /** Sent alongside businessName on the second call. */
+  businessType: BusinessType.optional(),
+  /**
+   * Second call from /signup: create the café now, without a name, and let
+   * setup ask for it. Without this (and without businessName) a token with no
+   * account answers needs_business_name, which /login shows as "no account".
+   */
+  createAccount: z.boolean().optional(),
 });
 export type GoogleAuthInput = z.infer<typeof GoogleAuthInput>;
 
@@ -1139,6 +1198,9 @@ export const MerchantBrandingInput = z.object({
   // does not justify adding it, the same call made for CSV import.
   // Omit to leave the current logo alone; null to remove it.
   logoBase64: z.string().max(3_000_000).nullable().optional(),
+  // The banner photo drawn behind the stamps on the wallet strip. Same
+  // transport and limits as the logo; omit to keep it, null to remove it.
+  bannerBase64: z.string().max(3_000_000).nullable().optional(),
   // Hex, validated here and again at render because it reaches a
   // customer-facing SVG. Sits below any saved card design in the precedence
   // chain — see pass-builder.ts.
@@ -1155,6 +1217,8 @@ export const MerchantBranding = z.object({
   // Public URL of the stored logo, cache-busted by content hash, or null when
   // the merchant has not uploaded one and passes fall back to the OnUsClub badge.
   logoUrl: z.string().nullable(),
+  // Public URL of the banner photo, cache-busted by content hash, or null.
+  bannerUrl: z.string().nullable(),
 });
 export type MerchantBranding = z.infer<typeof MerchantBranding>;
 

@@ -20,3 +20,32 @@ input[type="number"]::-webkit-inner-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
 }
+
+/* ── Signed-out pages (components/auth) ─────────────────────────── */
+/* Waves: one continuous path two widths wide, sliding by half its width,
+ * which is a whole number of periods, so the loop has no visible jump. */
+@keyframes auth-wave {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.auth-wave { animation: auth-wave 16s linear infinite; }
+.auth-wave-slow { animation: auth-wave 26s linear infinite; }
+
+/* A stamp landing on the pass. */
+@keyframes auth-pop {
+  0%   { transform: scale(0.3); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.auth-pop { animation: auth-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* A lock-screen banner dropping in. */
+@keyframes auth-banner {
+  from { transform: translateY(-16px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.auth-banner { animation: auth-banner 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-wave, .auth-wave-slow, .auth-pop, .auth-banner { animation: none; }
+}
