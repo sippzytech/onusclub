@@ -58,16 +58,18 @@ export function SetupShell({
 
         {/* Progress. Named steps rather than "2 of 3", so someone can see
             what is coming and what they already did. */}
-        <ol className="mt-6 flex flex-wrap items-center gap-2 text-xs">
+        {/* One row that scrolls sideways on a phone, rather than wrapping the
+            last step onto a line of its own. */}
+        <ol className="-mx-4 mt-6 flex items-center gap-2 overflow-x-auto px-4 pb-1 text-xs [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
           {STEP_TITLES.map((title, i) => {
             const isCurrent = i === step;
             const isDone = done[i] === true;
             return (
-              <li key={title}>
+              <li key={title} className="shrink-0">
                 <Link
                   href={`/dashboard/setup?step=${i}`}
                   className={[
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors",
+                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 transition-colors",
                     isCurrent
                       ? "bg-brand-green text-brand-cream"
                       : isDone
@@ -97,6 +99,11 @@ export function SetupShell({
         {/* Navigation. The forward control is the point of the screen: the
             previous version ended at a Save button and left the owner with no
             idea what came next. */}
+        {/* Hidden while the café has no name: every way out (the dashboard,
+            the next step) needs the name and would bounce straight back here,
+            so offering it would only look broken. The form's own button is
+            the way forward. */}
+        {businessName === "" ? null : (
         <nav className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             {step > 0 ? (
@@ -133,6 +140,7 @@ export function SetupShell({
             )}
           </div>
         </nav>
+        )}
       </div>
     </div>
   );

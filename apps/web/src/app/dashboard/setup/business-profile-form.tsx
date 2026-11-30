@@ -3,13 +3,15 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BUSINESS_TYPES, type BusinessType } from "@onusclub/shared";
+import { inputClass as authInputClass, primaryButtonClass } from "@/components/auth/auth-ui";
 
 // Setup's first screen: who the owner is and what the business is. Saving it
 // names the café and creates its public signup link (PUT /v1/me/business),
 // and setup then moves on by itself because the step is derived from state.
 
-const inputClass =
-  "mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40";
+// Same field and button styles as the signed-out pages, which an owner has
+// just come from.
+const inputClass = `mt-1.5 ${authInputClass}`;
 
 export function BusinessProfileForm({
   initialBusinessName,
@@ -70,7 +72,7 @@ export function BusinessProfileForm({
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {askOwnerName ? (
         <div>
-          <label htmlFor="setup-owner-name" className="block text-sm font-medium text-brand-green">
+          <label htmlFor="setup-owner-name" className="block text-sm font-semibold text-brand-green">
             Your name
           </label>
           <input
@@ -87,7 +89,7 @@ export function BusinessProfileForm({
       ) : null}
 
       <div>
-        <label htmlFor="setup-business-name" className="block text-sm font-medium text-brand-green">
+        <label htmlFor="setup-business-name" className="block text-sm font-semibold text-brand-green">
           Business name
         </label>
         <input
@@ -104,7 +106,7 @@ export function BusinessProfileForm({
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-brand-green">Type of business</legend>
+        <legend className="mb-2 text-sm font-semibold text-brand-green">Type of business</legend>
         <div className="flex flex-wrap gap-2">
           {BUSINESS_TYPES.map((t) => {
             const on = businessType === t.id;
@@ -139,7 +141,7 @@ export function BusinessProfileForm({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-full bg-brand-green px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-green-deep disabled:opacity-50 transition-colors"
+        className={`${primaryButtonClass} sm:w-auto sm:px-8`}
       >
         {pending ? "Saving…" : "Save and continue"}
       </button>
