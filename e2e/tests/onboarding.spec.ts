@@ -17,6 +17,7 @@ test.describe("onboarding checklist", () => {
     await page.goto("/signup");
     // By label, now that every field is properly associated with one.
     await page.getByLabel("Business name").fill(`E2E Signup ${s}`);
+    await page.getByLabel("Your name").fill(`E2E Owner ${s}`);
     await page.getByLabel("Your email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     // The form has a confirm field; omitting it was why this first failed.

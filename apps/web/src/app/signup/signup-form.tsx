@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { GoogleButton } from "@/components/google-button";
+import { ErrorNote, Field, PasswordInput, inputClass, primaryButtonClass } from "@/components/auth/auth-ui";
 
 interface SignupResponse {
   ok?: boolean;
@@ -109,6 +110,10 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
   async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     setError(null);
+    if (ownerName.trim() === "") {
+      setError("Please add your name.");
+      return;
+    }
     if (password.length < 8) {
       setError("Password must be at least 8 characters.");
       return;
@@ -125,7 +130,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
         businessName,
         ownerEmail,
         password,
-        ownerName: ownerName.trim() === "" ? undefined : ownerName.trim(),
+        ownerName: ownerName.trim(),
       }),
     });
     if (!res.ok) {
@@ -137,9 +142,6 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
     window.location.href = SETUP_PATH;
   }
 
-  const inputClass =
-    "mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40";
-
   // Google identified the person but not the business, so this collapses the
   // five-field form down to the single thing still missing. The password
   // fields are gone, not disabled: this account will have password_hash NULL
@@ -148,18 +150,12 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
   if (google) {
     return (
       <form onSubmit={onGoogleCreate} className="space-y-4">
-        <div className="rounded-lg border border-brand-green/15 bg-brand-cream/40 p-3 text-sm">
-          <p className="text-brand-olive text-xs">Signing up as</p>
-          <p className="text-brand-green font-medium">{google.email}</p>
+        <div className="rounded-xl border border-brand-green/10 bg-brand-cream/60 px-4 py-3 text-sm">
+          <p className="text-xs text-brand-olive">Signing up as</p>
+          <p className="font-semibold text-brand-green">{google.email}</p>
           {google.name ? <p className="text-brand-olive">{google.name}</p> : null}
         </div>
-        <div>
-          <label
-            htmlFor="google-business"
-            className="block text-sm font-medium text-brand-green"
-          >
-            What&apos;s your business called?
-          </label>
+        <Field id="google-business" label="What’s your business called?" hint="Your customers see this on their loyalty card.">
           <input
             id="google-business"
             autoComplete="organization"
@@ -168,22 +164,11 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
             className={inputClass}
-            placeholder="Café Bonsoir"
+            placeholder="Café Bloom"
           />
-          <p className="mt-1 text-xs text-brand-olive">
-            Your customers see this on their loyalty card.
-          </p>
-        </div>
-        {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
-          </div>
-        ) : null}
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-full bg-brand-green px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-green-deep disabled:opacity-50 transition-colors"
-        >
+        </Field>
+        {error ? <ErrorNote>{error}</ErrorNote> : null}
+        <button type="submit" disabled={pending} className={primaryButtonClass}>
           {pending ? "Creating account…" : "Create account"}
         </button>
         <button
@@ -192,7 +177,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
             setGoogle(null);
             setError(null);
           }}
-          className="w-full text-xs text-brand-olive hover:text-brand-green underline-offset-4 hover:underline"
+          className="w-full text-sm text-brand-olive underline-offset-4 hover:text-brand-green hover:underline"
         >
           Use a password instead
         </button>
@@ -201,114 +186,80 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
   }
 
   // htmlFor/id on every field: without the association a screen reader reads
-  // five unlabelled boxes, and clicking a label does not focus its input.
+  // unlabelled boxes, and the e2e signup test finds each field by its label.
   return (
     <div className="space-y-4">
-      {/* One tap against five fields, so it goes first. The password form
-          stays complete below — Google will not run in an embedded webview,
-          and not every owner wants a Google account on their business. */}
-      <GoogleButton
-        clientId={googleClientId}
-        onCredential={onGoogle}
-        text="signup_with"
-        disabled={pending}
-      />
-      {googleClientId !== "" ? (
-        <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-brand-green/10" />
-          <span className="text-xs text-brand-olive">or</span>
-          <span className="h-px flex-1 bg-brand-green/10" />
-        </div>
-      ) : null}
-
+      {/* The form comes first and Google sits under the primary button, with
+          no "or" divider: most owners fill the form, and a Google button on
+          top read as a competing choice. The password form stays complete —
+          Google will not run in an embedded webview, and not every owner
+          wants a Google account on their business. */}
       <form onSubmit={onSubmit} className="space-y-4">
-      <div>
-        <label htmlFor="signup-business" className="block text-sm font-medium text-brand-green">
-          Business name
-        </label>
-        <input
-          id="signup-business"
-          autoComplete="organization"
-          required
-          value={businessName}
-          onChange={(e) => setBusinessName(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
-          placeholder="Café Bonsoir"
-        />
-      </div>
-      <div>
-        <label htmlFor="signup-email" className="block text-sm font-medium text-brand-green">
-          Your email
-        </label>
-        <input
-          id="signup-email"
-          autoComplete="email"
-          required
-          type="email"
-          value={ownerEmail}
-          onChange={(e) => setOwnerEmail(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
-          placeholder="you@example.com"
-        />
-      </div>
-      <div>
-        <label htmlFor="signup-name" className="block text-sm font-medium text-brand-green">
-          Your name (optional)
-        </label>
-        <input
-          id="signup-name"
-          autoComplete="name"
-          value={ownerName}
-          onChange={(e) => setOwnerName(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
-          placeholder="Jane Doe"
-        />
-      </div>
-      <div>
-        <label htmlFor="signup-password" className="block text-sm font-medium text-brand-green">
-          Password
-        </label>
-        <input
-          id="signup-password"
-          autoComplete="new-password"
-          required
-          type="password"
-          minLength={8}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
-          placeholder="At least 8 characters"
-        />
-      </div>
-      <div>
-        <label htmlFor="signup-confirm" className="block text-sm font-medium text-brand-green">
-          Confirm password
-        </label>
-        <input
-          id="signup-confirm"
-          autoComplete="new-password"
-          required
-          type="password"
-          minLength={8}
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
-          placeholder="Re-enter your password"
-        />
-      </div>
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {error}
+        <Field id="signup-business" label="Business name">
+          <input
+            id="signup-business"
+            autoComplete="organization"
+            required
+            value={businessName}
+            onChange={(e) => setBusinessName(e.target.value)}
+            className={inputClass}
+            placeholder="Café Bloom"
+          />
+        </Field>
+        <Field id="signup-name" label="Your name">
+          <input
+            id="signup-name"
+            autoComplete="name"
+            required
+            value={ownerName}
+            onChange={(e) => setOwnerName(e.target.value)}
+            className={inputClass}
+            placeholder="Emma de Vries"
+          />
+        </Field>
+        <Field id="signup-email" label="Your email">
+          <input
+            id="signup-email"
+            autoComplete="email"
+            required
+            type="email"
+            value={ownerEmail}
+            onChange={(e) => setOwnerEmail(e.target.value)}
+            className={inputClass}
+            placeholder="you@yourcafe.nl"
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="signup-password" label="Password">
+            <PasswordInput
+              id="signup-password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="8+ characters"
+            />
+          </Field>
+          <Field id="signup-confirm" label="Confirm password">
+            <PasswordInput
+              id="signup-confirm"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="Type it again"
+            />
+          </Field>
         </div>
-      ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-full bg-brand-green px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-green-deep disabled:opacity-50 transition-colors"
-      >
-        {pending ? "Creating account…" : "Create account"}
-      </button>
+        {error ? <ErrorNote>{error}</ErrorNote> : null}
+        <button type="submit" disabled={pending} className={primaryButtonClass}>
+          {pending ? "Creating account…" : "Create account"}
+        </button>
       </form>
+
+      <GoogleButton clientId={googleClientId} onCredential={onGoogle} text="signup_with" disabled={pending} fullWidth />
     </div>
   );
 }

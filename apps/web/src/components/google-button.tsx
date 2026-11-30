@@ -92,6 +92,7 @@ export function GoogleButton({
   onCredential,
   text = "continue_with",
   disabled = false,
+  fullWidth = false,
 }: {
   /** From the server component. Empty string means the feature is off. */
   clientId: string;
@@ -99,6 +100,8 @@ export function GoogleButton({
   onCredential: (idToken: string) => void | Promise<void>;
   text?: "signin_with" | "signup_with" | "continue_with";
   disabled?: boolean;
+  /** Stretch to the container's width (Google caps the button at 400px). */
+  fullWidth?: boolean;
 }): JSX.Element | null {
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
@@ -140,6 +143,10 @@ export function GoogleButton({
           text,
           shape: "pill",
           logo_alignment: "center",
+          // Google only accepts a pixel width, 200–400, so measure the slot.
+          ...(fullWidth
+            ? { width: Math.max(200, Math.min(400, Math.floor(container.current.offsetWidth))) }
+            : {}),
         });
       })
       .catch(() => {
@@ -153,7 +160,7 @@ export function GoogleButton({
     return () => {
       cancelled = true;
     };
-  }, [clientId, text]);
+  }, [clientId, text, fullWidth]);
 
   // Nothing rendered at all when the deployment has no client id, so a café
   // never sees a button that cannot work.
