@@ -74,7 +74,7 @@ export function CreateProgramForm({
     setPending(false);
     if (!res.ok) {
       const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(errBody.error ?? "could not create offer");
+      setError(errBody.error ?? "We couldn’t create the offer. Please try again.");
       return;
     }
     // Reset to a sensible default for the next entry.

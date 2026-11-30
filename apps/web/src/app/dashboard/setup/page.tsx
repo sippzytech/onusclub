@@ -114,8 +114,8 @@ export default async function SetupPage({
             Tell us about your business
           </h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
-            Your business name goes on every loyalty card and on your customer
-            signup page. You can change it later in Settings.
+            Your name and logo go on every card you give out. You can change
+            them later in Settings.
           </p>
           <div className="mt-8">
             <BusinessProfileForm
@@ -136,12 +136,12 @@ export default async function SetupPage({
             What do your customers collect?
           </h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
-            This is your offer — the deal you give people for coming back. Most
-            cafés start with something like{" "}
+            This is the deal you give people for coming back. Most cafés go
+            with something like{" "}
             <span className="text-brand-green">
               &ldquo;collect 6 stamps, get a free coffee&rdquo;
             </span>
-            . You can change it later.
+            . You can change it any time.
           </p>
           <div className="mt-8">
             <CreateProgramForm
@@ -164,8 +164,8 @@ export default async function SetupPage({
             Make the card look like your café
           </h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
-            This is exactly what your customer sees on their phone. Pick a
-            template or change the colours — then press{" "}
+            This is what your customers see on their phone. Pick a template or
+            change the colours, then press{" "}
             <span className="text-brand-green">Save design</span> and we&apos;ll
             move on.
           </p>
@@ -189,9 +189,9 @@ export default async function SetupPage({
             </div>
           ) : (
             <p className="mt-4 text-sm text-brand-olive">
-              Create an offer first —{" "}
+              You need an offer first.{" "}
               <Link href="/dashboard/setup?step=1" className="underline">
-                go back a step
+                Go back a step
               </Link>
               .
             </p>
@@ -199,12 +199,16 @@ export default async function SetupPage({
 
           {!branding?.logoUrl ? (
             <p className="mt-6 rounded-2xl bg-brand-cream/70 px-5 py-4 text-sm text-brand-olive">
-              Your logo is set once for the whole café, in{" "}
+              No logo yet, so cards show the OnUsClub badge for now. You can add
+              yours in{" "}
+              <Link href="/dashboard/setup?step=0" className="underline text-brand-green">
+                step 1
+              </Link>
+              {" "}or in{" "}
               <Link href="/dashboard/settings" className="underline text-brand-green">
                 Settings
               </Link>
-              . Until you add one, passes show the OnUsClub badge instead of
-              yours.
+              .
             </p>
           ) : null}
         </section>
@@ -216,9 +220,9 @@ export default async function SetupPage({
             Get your first customer on the card
           </h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
-            Print this and put it on your counter. People scan it with their
-            phone camera, fill in their details, and the card lands straight in
-            their wallet — no app to download.
+            Print this and put it by the till. Customers scan it with their
+            camera, fill in a short form, and the card goes straight into their
+            wallet. They don’t need an app.
           </p>
 
           {publicSlug ? (
@@ -235,7 +239,7 @@ export default async function SetupPage({
             >
               add someone by hand
             </Link>{" "}
-            — useful for trying it on your own phone first.
+            if you want to try it on your own phone first.
           </p>
 
           {customers.length > 0 ? (

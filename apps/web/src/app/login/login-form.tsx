@@ -23,7 +23,7 @@ export function LoginForm({ googleClientId }: { googleClientId: string }): JSX.E
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not sign in with Google");
+      setError(body.error ?? "Google sign-in didn’t work. Please try again.");
       setPending(false);
       return;
     }
@@ -49,7 +49,7 @@ export function LoginForm({ googleClientId }: { googleClientId: string }): JSX.E
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not sign in");
+      setError(body.error ?? "That email and password don’t match.");
       setPending(false);
       return;
     }

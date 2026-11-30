@@ -67,7 +67,7 @@ export function BusinessProfileForm({
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not save");
+      setError(body.error ?? "We couldn’t save that. Please try again.");
       setPending(false);
       return;
     }

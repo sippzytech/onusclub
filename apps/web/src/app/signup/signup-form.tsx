@@ -49,7 +49,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
     });
     if (!first.ok) {
       const body = (await first.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not sign up with Google");
+      setError(body.error ?? "Google sign-up didn’t work. Please try again.");
       setPending(false);
       return;
     }
@@ -67,7 +67,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
     });
     if (!created.ok) {
       const body = (await created.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not create account — try Google again");
+      setError(body.error ?? "Something went wrong. Please try Google again.");
       setPending(false);
       return;
     }
@@ -93,7 +93,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not create account");
+      setError(body.error ?? "We couldn’t create your account. Please try again.");
       setPending(false);
       return;
     }

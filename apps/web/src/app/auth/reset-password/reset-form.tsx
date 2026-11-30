@@ -28,7 +28,7 @@ export function ResetPasswordForm({ token }: { token: string }): JSX.Element {
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not reset password");
+      setError(body.error ?? "We couldn’t save your new password. Please try again.");
       setPending(false);
       return;
     }

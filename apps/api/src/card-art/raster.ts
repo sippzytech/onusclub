@@ -70,8 +70,9 @@ export interface StripSet {
  *   3 — optional banner photo behind the stamps (dark overlay, dark backing
  *       per badge). Cards without a banner render as before, but the bump
  *       makes Google refetch every hero once so nothing is left half-way.
+ *   4 — the tiled icon pattern behind the stamps is no longer drawn.
  */
-const ART_VERSION = 3;
+const ART_VERSION = 4;
 
 // Small bounded LRU. Strips are ~30-90KB each, so a few hundred entries is a
 // handful of MB — cheap next to re-rasterising on every pass refresh.

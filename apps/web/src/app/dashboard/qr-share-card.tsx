@@ -49,8 +49,8 @@ export function QrShareCard({ publicUrl }: { publicUrl: string }): JSX.Element {
           <h3 className="mt-1 text-[22px] font-extrabold tracking-tight text-brand-green">Your QR code</h3>
         </div>
         <p className="text-[15px] leading-relaxed text-brand-olive">
-          Print this and put it on your counter. Customers scan with their phone, fill in their details, and the
-          loyalty card lands in their wallet — no app to download.
+          Put this by the till. Customers scan it, fill in a short form, and the card goes straight into their
+          wallet.
         </p>
         <p className="break-all rounded-xl bg-white px-4 py-3 text-sm text-brand-green ring-1 ring-brand-green/10">
           {publicUrl}

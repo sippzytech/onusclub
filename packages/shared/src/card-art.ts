@@ -158,9 +158,10 @@ export interface CardDesign {
   stampEmptyColor: string;
   badgeStyle: BadgeStyle;
   /**
-   * Tiled motif behind the badges. `"icon-tile"` is a PLACEHOLDER that tiles
-   * the chosen stamp icon — it holds the slot until the commissioned
-   * per-industry motifs land (see docs/card-design/README.md §3).
+   * Tiled motif behind the badges. RETIRED: the owner found the scattered
+   * icons busy, and a banner photo (renderCardStrip's backgroundImage) is now
+   * the way to dress the strip. Kept in the type so saved designs that still
+   * carry "icon-tile" parse, but no renderer draws it any more.
    */
   pattern: "icon-tile" | null;
   patternOpacity: number;
@@ -177,7 +178,7 @@ export const DEFAULT_CARD_DESIGN: CardDesign = {
   stampFilledColor: "#C8A24A",
   stampEmptyColor: "#FFFFFF",
   badgeStyle: "filled",
-  pattern: "icon-tile",
+  pattern: null,
   patternOpacity: 0.14,
   titleText: "",
   progressLabel: "STAMPS UNTIL THE REWARD",
@@ -372,28 +373,15 @@ export function renderStampGrid(opts: StampGridOptions): StampGridResult {
   const parts: string[] = [];
   const defs: string[] = [];
 
-  // Background plate + optional tiled motif.
+  // Background plate.
   if (opts.background) {
     const bg = sanitizeColor(opts.background, "#000000");
     parts.push(
       `<rect x="0" y="0" width="${width}" height="${height}" rx="${radius}" fill="${bg}"/>`
     );
   }
-  if (opts.pattern === "icon-tile") {
-    const pc = sanitizeColor(opts.patternColor ?? empty, "#FFFFFF");
-    const po = Math.min(1, Math.max(0, opts.patternOpacity ?? 0.14));
-    const tile = 34;
-    const scale = 20 / 24;
-    const motifId = `${opts.idPrefix ?? `oc${stableHash(`${opts.icon}|${pc}|${po}`)}`}-motif`;
-    defs.push(
-      `<pattern id="${motifId}" width="${tile}" height="${tile}" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">` +
-        `<g transform="translate(7 7) scale(${scale.toFixed(3)})" opacity="${po}">${iconFor(pc)}</g>` +
-        `</pattern>`
-    );
-    parts.push(
-      `<rect x="0" y="0" width="${width}" height="${height}" rx="${radius}" fill="url(#${motifId})"/>`
-    );
-  }
+  // The tiled motif (opts.pattern) is retired; see CardDesign.pattern.
+
 
   parts.push(
     ...badgeParts({
@@ -475,21 +463,6 @@ export function renderCardStrip(opts: CardStripOptions): StampGridResult {
     parts.push(
       `<image href="${photo}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>`,
       `<rect x="0" y="0" width="${width}" height="${height}" fill="#000000" fill-opacity="0.3"/>`
-    );
-  } else if (design.pattern === "icon-tile") {
-    const po = Math.min(1, Math.max(0, design.patternOpacity));
-    const tile = Math.round(height * 0.28);
-    const scale = (tile * 0.6) / 24;
-    const motifId = `oc${stableHash(`${icon}|${empty}|${po}|strip`)}-motif`;
-    defs.push(
-      `<pattern id="${motifId}" width="${tile}" height="${tile}" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">` +
-        `<g transform="translate(${(tile * 0.2).toFixed(2)} ${(tile * 0.2).toFixed(
-          2
-        )}) scale(${scale.toFixed(3)})" opacity="${po}">${draw(empty)}</g>` +
-        `</pattern>`
-    );
-    parts.push(
-      `<rect x="0" y="0" width="${width}" height="${height}" fill="url(#${motifId})"/>`
     );
   }
 
