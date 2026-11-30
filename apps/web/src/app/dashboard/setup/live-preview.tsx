@@ -15,6 +15,8 @@ export function LivePreview({
   target,
   programType = "stamp",
   businessType,
+  logoUrl,
+  bannerUrl,
 }: {
   businessName: string;
   programName: string;
@@ -23,6 +25,8 @@ export function LivePreview({
   programType?: "stamp" | "points";
   /** A card-template id; when one matches, the preview takes its colours. */
   businessType?: string | null;
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
 }): JSX.Element {
   const template = businessType ? CARD_TEMPLATES.find((t) => t.id === businessType) : undefined;
   const design: Partial<CardDesign> | undefined = template?.design;
@@ -48,6 +52,8 @@ export function LivePreview({
           target={target}
           programType={programType}
           design={design}
+          logoUrl={logoUrl}
+          bannerUrl={bannerUrl}
         />
       </div>
       <p className="relative mt-4 text-center text-xs text-brand-cream/60">

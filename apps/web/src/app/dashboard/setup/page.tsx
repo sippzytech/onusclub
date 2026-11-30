@@ -123,6 +123,8 @@ export default async function SetupPage({
               initialBusinessType={null}
               ownerName={user.name}
               askOwnerName={!user.name}
+              initialLogoUrl={branding?.logoUrl ?? null}
+              initialBannerUrl={branding?.bannerUrl ?? null}
             />
           </div>
         </section>
@@ -142,7 +144,11 @@ export default async function SetupPage({
             . You can change it later.
           </p>
           <div className="mt-8">
-            <CreateProgramForm previewBusinessName={merchant.businessName} />
+            <CreateProgramForm
+              previewBusinessName={merchant.businessName}
+              previewLogoUrl={branding?.logoUrl ?? null}
+              previewBannerUrl={branding?.bannerUrl ?? null}
+            />
           </div>
           {programs.length > 0 ? (
             <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-gold/15 px-4 py-2 text-sm font-semibold text-brand-green">
@@ -177,6 +183,8 @@ export default async function SetupPage({
                     : (cfg?.stamps_required ?? 0)
                 }
                 initialDesign={cfg?.design ?? {}}
+                logoUrl={branding?.logoUrl ?? null}
+                bannerUrl={branding?.bannerUrl ?? null}
               />
             </div>
           ) : (

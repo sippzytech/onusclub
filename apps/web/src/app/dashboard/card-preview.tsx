@@ -1,6 +1,6 @@
 import {
   DEFAULT_CARD_DESIGN,
-  renderStampGrid,
+  renderCardStrip,
   sanitizeColor,
   type CardDesign,
   type StampIconId,
@@ -10,8 +10,10 @@ import {
  * "How it looks on the customer's phone."
  *
  * Mirrors the wallet-pass anatomy documented in docs/card-design/README.md:
- * title bar → strip (stamp grid over a tiled motif) → field row → body fill →
- * barcode. Stamp programs get the badge grid; points programs get a progress
+ * title bar (logo + name) → strip (stamps over the banner photo or a tiled
+ * motif) → field row → body fill → barcode. The strip is drawn by the same
+ * renderer and at the same 375×144 shape as the real Apple strip, so the
+ * preview cannot drift from the pass. Stamp programs get the badge grid; points programs get a progress
  * bar, because a grid of 420/1000 would be nonsense.
  *
  * Server component — the grid is a plain SVG string, no client JS involved.
@@ -31,6 +33,10 @@ export interface CardPreviewProps {
   design?: Partial<CardDesign>;
   /** Shrink for use in a list of programs. */
   size?: "full" | "compact";
+  /** The café's logo, top-left beside the name, where both wallets put it. */
+  logoUrl?: string | null;
+  /** The café's banner photo, behind the stamps (URL or data: URI). */
+  bannerUrl?: string | null;
 }
 
 export function CardPreview({
@@ -44,6 +50,8 @@ export function CardPreview({
   qrSvg,
   design,
   size = "full",
+  logoUrl,
+  bannerUrl,
 }: CardPreviewProps): JSX.Element {
   const d: CardDesign = {
     ...DEFAULT_CARD_DESIGN,
@@ -58,18 +66,13 @@ export function CardPreview({
 
   const grid =
     isStamp && target > 0 && target <= 30
-      ? renderStampGrid({
+      ? renderCardStrip({
           current,
           total: target,
-          icon: d.stampIcon as StampIconId,
-          filledColor: d.stampFilledColor,
-          emptyColor: d.stampEmptyColor,
-          badgeStyle: d.badgeStyle,
-          background: bg,
-          pattern: d.pattern,
-          patternColor: d.stampEmptyColor,
-          patternOpacity: d.patternOpacity,
-          radius: 0,
+          design: d,
+          width: 375,
+          height: 144,
+          backgroundImage: bannerUrl ?? null,
         })
       : null;
 
@@ -156,7 +159,12 @@ export function CardPreview({
               className="overflow-hidden rounded-xl shadow-sm"
               style={{ backgroundColor: bg, color: fg }}
             >
-              <div className="px-3 pb-2 pt-2.5">
+              <div className="flex items-center gap-1.5 px-3 pb-2 pt-2.5">
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a
+                  // data: URI while uploading, or the api's public logo URL.
+                  <img src={logoUrl} alt="" className="h-[18px] w-[18px] shrink-0 rounded-[4px] object-contain" />
+                ) : null}
                 <p className="truncate text-[10px] font-medium opacity-90">
                   {businessName}
                 </p>

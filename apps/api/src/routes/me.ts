@@ -23,6 +23,7 @@ import { ApiError } from "../errors.js";
 import { env } from "../config.js";
 import { inspectImage } from "../merchants/image.js";
 import { loadLogoUrl } from "../merchants/logo.js";
+import { loadBannerUrl } from "../merchants/banner.js";
 import { isPlatformAdmin } from "../admin/authorize.js";
 import { loadEmailHealth } from "../email/health.js";
 import { sendWelcomeEmail } from "../email/welcome.js";
@@ -311,6 +312,7 @@ meRouter.get(
       // Derived from merchant_assets.version on every read, never stored —
       // see merchants/logo.ts for the staleness bug that caused.
       logoUrl: await loadLogoUrl(ctx.merchantId),
+      bannerUrl: await loadBannerUrl(ctx.merchantId),
     });
   }
 );
@@ -348,6 +350,28 @@ meRouter.patch(
       }
     }
 
+    if (input.bannerBase64 !== undefined) {
+      if (input.bannerBase64 === null) {
+        await pool.execute("DELETE FROM merchant_assets WHERE merchant_id = ? AND kind = 'banner'", [
+          ctx.merchantId,
+        ]);
+      } else {
+        const buf = Buffer.from(input.bannerBase64, "base64");
+        // Same checks as the logo, from the file's own header. The banner is
+        // drawn into wallet artwork, so it gets no more trust than the logo.
+        const checked = inspectImage(buf);
+        if (!checked.ok) throw ApiError.badRequest(checked.reason);
+        await pool.execute<ResultSetHeader>(
+          `INSERT INTO merchant_assets (merchant_id, kind, content_type, bytes, version)
+           VALUES (?, 'banner', ?, ?, ?)
+           ON DUPLICATE KEY UPDATE content_type = VALUES(content_type),
+                                   bytes = VALUES(bytes),
+                                   version = VALUES(version)`,
+          [ctx.merchantId, checked.info.contentType, buf, checked.version]
+        );
+      }
+    }
+
     if (input.brandColor !== undefined) {
       await pool.execute("UPDATE merchants SET brand_color = ? WHERE id = ?", [
         input.brandColor,
@@ -362,6 +386,7 @@ meRouter.patch(
     return res.json({
       brandColor: rows[0]?.brand_color ?? null,
       logoUrl: await loadLogoUrl(ctx.merchantId),
+      bannerUrl: await loadBannerUrl(ctx.merchantId),
     });
   }
 );

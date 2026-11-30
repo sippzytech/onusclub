@@ -1198,6 +1198,9 @@ export const MerchantBrandingInput = z.object({
   // does not justify adding it, the same call made for CSV import.
   // Omit to leave the current logo alone; null to remove it.
   logoBase64: z.string().max(3_000_000).nullable().optional(),
+  // The banner photo drawn behind the stamps on the wallet strip. Same
+  // transport and limits as the logo; omit to keep it, null to remove it.
+  bannerBase64: z.string().max(3_000_000).nullable().optional(),
   // Hex, validated here and again at render because it reaches a
   // customer-facing SVG. Sits below any saved card design in the precedence
   // chain — see pass-builder.ts.
@@ -1214,6 +1217,8 @@ export const MerchantBranding = z.object({
   // Public URL of the stored logo, cache-busted by content hash, or null when
   // the merchant has not uploaded one and passes fall back to the OnUsClub badge.
   logoUrl: z.string().nullable(),
+  // Public URL of the banner photo, cache-busted by content hash, or null.
+  bannerUrl: z.string().nullable(),
 });
 export type MerchantBranding = z.infer<typeof MerchantBranding>;
 

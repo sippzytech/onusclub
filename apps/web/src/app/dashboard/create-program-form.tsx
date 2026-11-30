@@ -13,9 +13,13 @@ const hintClass = "mt-1.5 text-xs text-brand-olive";
 
 export function CreateProgramForm({
   previewBusinessName,
+  previewLogoUrl,
+  previewBannerUrl,
 }: {
   /** When given (setup), the live wallet card is shown beside the form. */
   previewBusinessName?: string;
+  previewLogoUrl?: string | null;
+  previewBannerUrl?: string | null;
 } = {}): JSX.Element {
   const router = useRouter();
   const [programType, setProgramType] = useState<ProgramType>("stamp");
@@ -263,6 +267,8 @@ export function CreateProgramForm({
           rewardText={rewardText}
           target={Math.min(Math.max(target, 1), programType === "stamp" ? MAX_STAMPS_REQUIRED : target)}
           programType={programType}
+          logoUrl={previewLogoUrl}
+          bannerUrl={previewBannerUrl}
         />
       </div>
     </div>

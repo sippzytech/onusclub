@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BUSINESS_TYPES, type BusinessType } from "@onusclub/shared";
 import { inputClass as authInputClass, primaryButtonClass } from "@/components/auth/auth-ui";
 import { LivePreview } from "./live-preview";
+import { BrandImageUpload } from "./brand-image-upload";
 
 // Setup's first screen: who the owner is and what the business is. Saving it
 // names the café and creates its public signup link (PUT /v1/me/business),
@@ -19,17 +20,23 @@ export function BusinessProfileForm({
   initialBusinessType,
   ownerName,
   askOwnerName,
+  initialLogoUrl,
+  initialBannerUrl,
 }: {
   initialBusinessName: string;
   initialBusinessType: BusinessType | null;
   ownerName: string | null;
   /** False for Google accounts, whose name comes from Google. */
   askOwnerName: boolean;
+  initialLogoUrl: string | null;
+  initialBannerUrl: string | null;
 }): JSX.Element {
   const router = useRouter();
   const [name, setName] = useState(ownerName ?? "");
   const [businessName, setBusinessName] = useState(initialBusinessName);
   const [businessType, setBusinessType] = useState<BusinessType | null>(initialBusinessType);
+  const [logoUrl, setLogoUrl] = useState<string | null>(initialLogoUrl);
+  const [bannerUrl, setBannerUrl] = useState<string | null>(initialBannerUrl);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -134,19 +141,35 @@ export function BusinessProfileForm({
         </div>
       </fieldset>
 
-      {error ? (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </div>
-      ) : null}
+      <div className="grid gap-4">
+        <BrandImageUpload
+          kind="logo"
+          label="Logo"
+          hint="Square PNG or JPG. Shown top-left on every card, next to your name."
+          initialUrl={initialLogoUrl}
+          onChange={setLogoUrl}
+        />
+        <BrandImageUpload
+          kind="banner"
+          label="Banner"
+          hint="A wide photo of your place or product. Shown behind the stamps."
+          initialUrl={initialBannerUrl}
+          onChange={setBannerUrl}
+        />
+      </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className={`${primaryButtonClass} sm:w-auto sm:px-8`}
-      >
-        {pending ? "Saving…" : "Save and continue"}
-      </button>
+      {/* Set apart from the chips above by a rule and full width, so the way
+          forward cannot be mistaken for one more option to pick. */}
+      <div className="space-y-3 border-t border-brand-green/10 pt-6">
+        {error ? (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+          </div>
+        ) : null}
+        <button type="submit" disabled={pending} className={primaryButtonClass}>
+          {pending ? "Saving…" : "Save and continue →"}
+        </button>
+      </div>
     </form>
     {/* The card updates as they type, and takes the matching template's
         colours when a type is picked. Below the form on a phone. */}
@@ -157,6 +180,8 @@ export function BusinessProfileForm({
         rewardText="Your reward"
         target={6}
         businessType={businessType}
+        logoUrl={logoUrl}
+        bannerUrl={bannerUrl}
       />
     </div>
     </div>

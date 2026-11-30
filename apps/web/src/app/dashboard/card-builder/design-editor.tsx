@@ -23,6 +23,9 @@ interface Props {
   target: number;
   initialDesign: Partial<CardDesign>;
   brandColor?: string | null;
+  /** The café's logo and banner, so the preview matches the real pass. */
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
 }
 
 const BADGE_STYLES: { id: BadgeStyle; label: string }[] = [
@@ -40,6 +43,8 @@ export function DesignEditor({
   target,
   initialDesign,
   brandColor,
+  logoUrl,
+  bannerUrl,
 }: Props): JSX.Element {
   const router = useRouter();
   // The editor works on a full design object so every control is always
@@ -105,6 +110,8 @@ export function DesignEditor({
           target={target}
           programType={programType}
           design={design}
+          logoUrl={logoUrl}
+          bannerUrl={bannerUrl}
         />
         <p className="mt-2 text-center text-xs text-brand-olive/70">
           Live preview · {sample}/{target}

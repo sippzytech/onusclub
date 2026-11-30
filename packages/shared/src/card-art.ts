@@ -279,6 +279,12 @@ interface BadgePartsOptions {
   empty: string;
   badgeStyle: BadgeStyle;
   badgeBackground: string | null;
+  /**
+   * Draw a dark disc behind every badge. Only for a photo background, where a
+   * busy picture behind an outline or bare icon would make empty stamps
+   * unreadable; the flat colour and pattern backgrounds never set it.
+   */
+  photoBacking?: boolean;
 }
 
 /**
@@ -299,6 +305,14 @@ function badgeParts(o: BadgePartsOptions): string[] {
     const y = o.originY + row * (o.cell + o.gap);
     const isFilled = i < o.current;
     const tint = isFilled ? o.filled : o.empty;
+
+    if (o.photoBacking) {
+      out.push(
+        `<circle cx="${(x + r).toFixed(2)}" cy="${(y + r).toFixed(2)}" r="${r.toFixed(
+          2
+        )}" fill="#000000" fill-opacity="0.42"/>`
+      );
+    }
 
     if (o.badgeStyle === "filled") {
       const plate = o.badgeBackground
@@ -416,6 +430,13 @@ export interface CardStripOptions {
   /** Logical canvas size. Apple storeCard strip is 375×123pt; Google hero ~1032×336. */
   width: number;
   height: number;
+  /**
+   * The café's banner photo, as a data: URI (PNG or JPEG) or URL. When set it
+   * replaces the tiled pattern: the photo fills the band (cropped, never
+   * stretched), a dark overlay keeps it calm, and every badge gets a dark
+   * backing so empty stamps stay readable on any picture.
+   */
+  backgroundImage?: string | null;
 }
 
 /**
@@ -443,7 +464,19 @@ export function renderCardStrip(opts: CardStripOptions): StampGridResult {
 
   parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${bg}"/>`);
 
-  if (design.pattern === "icon-tile") {
+  // Only data: URIs and http(s) URLs, and never anything that could close the
+  // attribute: this string lands inside SVG that a wallet renders.
+  const photo =
+    opts.backgroundImage && /^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+|https?:\/\/[^"'<>\s]+)$/.test(opts.backgroundImage)
+      ? opts.backgroundImage
+      : null;
+
+  if (photo) {
+    parts.push(
+      `<image href="${photo}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>`,
+      `<rect x="0" y="0" width="${width}" height="${height}" fill="#000000" fill-opacity="0.3"/>`
+    );
+  } else if (design.pattern === "icon-tile") {
     const po = Math.min(1, Math.max(0, design.patternOpacity));
     const tile = Math.round(height * 0.28);
     const scale = (tile * 0.6) / 24;
@@ -503,6 +536,7 @@ export function renderCardStrip(opts: CardStripOptions): StampGridResult {
         empty,
         badgeStyle: design.badgeStyle,
         badgeBackground: null,
+        photoBacking: photo !== null,
       })
     );
   }

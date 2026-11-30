@@ -32,6 +32,7 @@ import { ApiError } from "../errors.js";
 import { syncCardToWallet } from "../cards/operations.js";
 import { buildSaveJwt, saveUrl } from "../wallet/loyalty.js";
 import { buildHeroPng } from "../card-art/raster.js";
+import { loadBannerArt } from "../merchants/banner.js";
 import { objectOnCurrentIssuer } from "../wallet/state.js";
 import { loadMerchantLocations } from "../merchants/locations.js";
 import { publicEnrolLimiter } from "../http/rate-limit.js";
@@ -543,6 +544,29 @@ publicRouter.get("/m/:merchantId/logo.png", async (req: Request, res: Response) 
   return res.send(rows[0].bytes);
 });
 
+// GET /v1/public/m/:merchantId/banner — the café's banner photo, for the
+// dashboard's live card preview. Public for the same reason as logo.png, and
+// cached the same way: ?v= is the content hash, so a URL never changes content.
+interface BannerRow extends RowDataPacket {
+  content_type: string;
+  bytes: Buffer;
+}
+
+publicRouter.get("/m/:merchantId/banner", async (req: Request, res: Response) => {
+  const merchantId = req.params.merchantId;
+  if (!/^[0-9a-f-]{36}$/i.test(merchantId)) throw ApiError.notFound("not found");
+
+  const [rows] = await pool.execute<BannerRow[]>(
+    "SELECT content_type, bytes FROM merchant_assets WHERE merchant_id = ? AND kind = 'banner' LIMIT 1",
+    [merchantId]
+  );
+  if (rows.length === 0) throw ApiError.notFound("not found");
+
+  res.setHeader("Content-Type", rows[0].content_type);
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  return res.send(rows[0].bytes);
+});
+
 // GET /v1/public/c/:qrToken/hero.png — the stamp grid as a PNG, for Google
 // Wallet's heroImage.
 //
@@ -560,6 +584,7 @@ interface HeroCardRow extends RowDataPacket {
   status: "active" | "blocked" | "expired";
   program_type: "stamp" | "points";
   program_config: unknown;
+  merchant_id: string;
   design: unknown;
 }
 
@@ -571,6 +596,7 @@ publicRouter.get("/c/:qrToken/hero.png", async (req: Request, res: Response) => 
 
   const [rows] = await pool.execute<HeroCardRow[]>(
     `SELECT c.card_state, c.status, p.program_type, p.config_json AS program_config,
+            p.merchant_id,
             JSON_EXTRACT(p.config_json, '$.design') AS design
        FROM loyalty_cards c
        JOIN loyalty_programs p ON p.id = c.program_id
@@ -592,7 +618,7 @@ publicRouter.get("/c/:qrToken/hero.png", async (req: Request, res: Response) => 
   if (total <= 0 || total > 30) throw ApiError.notFound("no artwork for this card");
 
   const design = parseJson<Partial<CardDesign> | null>(row.design);
-  const png = buildHeroPng(design, current, total);
+  const png = buildHeroPng(design, current, total, await loadBannerArt(row.merchant_id));
   if (!png) throw ApiError.notFound("artwork unavailable");
 
   res.setHeader("Content-Type", "image/png");
