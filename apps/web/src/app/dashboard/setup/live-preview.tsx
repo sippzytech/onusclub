@@ -43,7 +43,7 @@ export function LivePreview({
         <span className="h-1.5 w-1.5 rounded-full bg-brand-gold" />
         Live preview
       </p>
-      <div className="relative mx-auto mt-5 max-w-[320px]">
+      <div className="relative mt-5 flex justify-center">
         <CardPreview
           businessName={businessName.trim() || "Your business"}
           programName={programName.trim() || "Loyalty card"}
