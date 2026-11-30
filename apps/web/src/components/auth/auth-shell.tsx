@@ -8,6 +8,10 @@ import { AuthShowcase } from "./auth-showcase";
 // panel on the left, the form on the right. On small screens the panel is
 // hidden so the form is the first thing on the page.
 //
+// overflow: clip, not hidden, on the page: the waves are twice the screen
+// wide, and an overflow:hidden box can still be scrolled sideways when a field
+// autofocuses, which shifted the whole card off to the left.
+//
 // The marketing site's fonts are loaded here rather than in the root layout,
 // so the dashboard itself does not download them.
 
@@ -45,7 +49,7 @@ export function AuthShell({
   showcase?: boolean;
 }): JSX.Element {
   return (
-    <main className={`${jakarta.className} relative min-h-screen overflow-hidden bg-brand-cream px-4 py-6 sm:px-6 sm:py-10`}>
+    <main className={`${jakarta.className} relative min-h-screen bg-brand-cream [overflow:clip] px-4 py-6 sm:px-6 sm:py-10`}>
       {/* Soft flowing waves behind the card */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[30%] h-[280px] opacity-[0.06]">
         <svg viewBox="0 0 2400 300" preserveAspectRatio="none" className="auth-wave-slow h-full w-[200%]" fill="none">
