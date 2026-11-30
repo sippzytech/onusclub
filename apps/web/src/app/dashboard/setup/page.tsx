@@ -110,14 +110,14 @@ export default async function SetupPage({
     >
       {step === 0 ? (
         <section>
-          <h2 className="font-serif text-2xl text-brand-green">
+          <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
             Tell us about your business
           </h2>
-          <p className="text-sm text-brand-olive mt-2 max-w-xl">
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
             Your business name goes on every loyalty card and on your customer
             signup page. You can change it later in Settings.
           </p>
-          <div className="mt-5 max-w-xl">
+          <div className="mt-8">
             <BusinessProfileForm
               initialBusinessName={merchant.businessName}
               initialBusinessType={null}
@@ -130,10 +130,10 @@ export default async function SetupPage({
 
       {step === 1 ? (
         <section>
-          <h2 className="font-serif text-2xl text-brand-green">
+          <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
             What do your customers collect?
           </h2>
-          <p className="text-sm text-brand-olive mt-2 max-w-xl">
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
             This is your offer — the deal you give people for coming back. Most
             cafés start with something like{" "}
             <span className="text-brand-green">
@@ -141,11 +141,11 @@ export default async function SetupPage({
             </span>
             . You can change it later.
           </p>
-          <div className="mt-5 max-w-xl">
-            <CreateProgramForm />
+          <div className="mt-8">
+            <CreateProgramForm previewBusinessName={merchant.businessName} />
           </div>
           {programs.length > 0 ? (
-            <p className="mt-4 text-sm text-brand-green">
+            <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-gold/15 px-4 py-2 text-sm font-semibold text-brand-green">
               ✓ {programs.length} offer{programs.length === 1 ? "" : "s"} created.
             </p>
           ) : null}
@@ -154,10 +154,10 @@ export default async function SetupPage({
 
       {step === 2 ? (
         <section>
-          <h2 className="font-serif text-2xl text-brand-green">
+          <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
             Make the card look like your café
           </h2>
-          <p className="text-sm text-brand-olive mt-2 max-w-xl">
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
             This is exactly what your customer sees on their phone. Pick a
             template or change the colours — then press{" "}
             <span className="text-brand-green">Save design</span> and we&apos;ll
@@ -190,7 +190,7 @@ export default async function SetupPage({
           )}
 
           {!branding?.logoUrl ? (
-            <p className="mt-6 rounded-lg border border-brand-green/15 bg-brand-cream/40 p-4 text-sm text-brand-olive">
+            <p className="mt-6 rounded-2xl bg-brand-cream/70 px-5 py-4 text-sm text-brand-olive">
               Your logo is set once for the whole café, in{" "}
               <Link href="/dashboard/settings" className="underline text-brand-green">
                 Settings
@@ -204,22 +204,22 @@ export default async function SetupPage({
 
       {step === 3 ? (
         <section>
-          <h2 className="font-serif text-2xl text-brand-green">
+          <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
             Get your first customer on the card
           </h2>
-          <p className="text-sm text-brand-olive mt-2 max-w-xl">
+          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
             Print this and put it on your counter. People scan it with their
             phone camera, fill in their details, and the card lands straight in
             their wallet — no app to download.
           </p>
 
           {publicSlug ? (
-            <div className="mt-5 rounded-card border border-brand-green/10 p-5">
+            <div className="mt-8">
               <QrShareCard publicUrl={publicUrlFor(publicSlug)} />
             </div>
           ) : null}
 
-          <p className="mt-5 text-sm text-brand-olive">
+          <p className="mt-6 text-sm text-brand-olive">
             Or{" "}
             <Link
               href="/dashboard/customers"
@@ -231,7 +231,7 @@ export default async function SetupPage({
           </p>
 
           {customers.length > 0 ? (
-            <p className="mt-4 text-sm text-brand-green">
+            <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-gold/15 px-4 py-2 text-sm font-semibold text-brand-green">
               ✓ {customers.length} customer{customers.length === 1 ? "" : "s"} so far.
             </p>
           ) : null}

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BUSINESS_TYPES, type BusinessType } from "@onusclub/shared";
 import { inputClass as authInputClass, primaryButtonClass } from "@/components/auth/auth-ui";
+import { LivePreview } from "./live-preview";
 
 // Setup's first screen: who the owner is and what the business is. Saving it
 // names the café and creates its public signup link (PUT /v1/me/business),
@@ -69,6 +70,7 @@ export function BusinessProfileForm({
   }
 
   return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {askOwnerName ? (
         <div>
@@ -146,5 +148,17 @@ export function BusinessProfileForm({
         {pending ? "Saving…" : "Save and continue"}
       </button>
     </form>
+    {/* The card updates as they type, and takes the matching template's
+        colours when a type is picked. Below the form on a phone. */}
+    <div className="lg:sticky lg:top-6">
+      <LivePreview
+        businessName={businessName}
+        programName="Loyalty card"
+        rewardText="Your reward"
+        target={6}
+        businessType={businessType}
+      />
+    </div>
+    </div>
   );
 }

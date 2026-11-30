@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { frauncesItalic, jakarta } from "@/components/brand/fonts";
 import { AuthShowcase } from "./auth-showcase";
 
 // Layout for every signed-out page (login, signup, forgot/reset password),
@@ -11,22 +11,6 @@ import { AuthShowcase } from "./auth-showcase";
 // overflow: clip, not hidden, on the page: the waves are twice the screen
 // wide, and an overflow:hidden box can still be scrolled sideways when a field
 // autofocuses, which shifted the whole card off to the left.
-//
-// The marketing site's fonts are loaded here rather than in the root layout,
-// so the dashboard itself does not download them.
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-// Italic only, for the gold accent word in headings.
-const frauncesItalic = Fraunces({
-  subsets: ["latin"],
-  style: ["italic"],
-  display: "swap",
-});
 
 export function AuthShell({
   eyebrow,
