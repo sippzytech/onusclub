@@ -62,11 +62,38 @@ export type MerchantSignupResult = z.infer<typeof MerchantSignupResult>;
 
 // ---------- Password auth ----------
 
+/**
+ * The trades offered as chips at signup. Each id is a card-template id from
+ * card-templates.ts (so setup can open the matching template), plus "other".
+ * Stored as merchants.business_type; order here is the order of the chips.
+ */
+export const BUSINESS_TYPES = [
+  { id: "cafe", label: "Café" },
+  { id: "bakery", label: "Bakery" },
+  { id: "restaurant", label: "Restaurant" },
+  { id: "bar", label: "Bar" },
+  { id: "ice-cream", label: "Ice cream" },
+  { id: "juice-bar", label: "Juice bar" },
+  { id: "barber-shop", label: "Barber" },
+  { id: "hair-salon", label: "Hair salon" },
+  { id: "nail-studio", label: "Nail studio" },
+  { id: "beauty-salon", label: "Beauty & spa" },
+  { id: "gym", label: "Gym & fitness" },
+  { id: "clothing", label: "Shop" },
+  { id: "other", label: "Other" },
+] as const;
+export const BusinessType = z.enum(
+  BUSINESS_TYPES.map((t) => t.id) as [(typeof BUSINESS_TYPES)[number]["id"], ...(typeof BUSINESS_TYPES)[number]["id"][]]
+);
+export type BusinessType = z.infer<typeof BusinessType>;
+
 export const PasswordSignupInput = z.object({
   businessName: z.string().min(1).max(200),
   ownerEmail: z.string().email().max(200),
   ownerName: z.string().max(200).optional(),
   password: z.string().min(8).max(200),
+  /** Optional so older clients keep working; the signup page always sends it. */
+  businessType: BusinessType.optional(),
 });
 export type PasswordSignupInput = z.infer<typeof PasswordSignupInput>;
 
@@ -103,6 +130,8 @@ export const GoogleAuthInput = z.object({
    * calls with the same token rather than one.
    */
   businessName: z.string().min(1).max(200).optional(),
+  /** Sent alongside businessName on the second call. */
+  businessType: BusinessType.optional(),
 });
 export type GoogleAuthInput = z.infer<typeof GoogleAuthInput>;
 

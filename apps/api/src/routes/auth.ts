@@ -118,13 +118,13 @@ authRouter.post(
       // merchant with no clock rather than one that expires immediately.
       await conn.execute<ResultSetHeader>(
         `INSERT INTO merchants
-           (id, business_name, owner_email, country, status, public_slug, trial_ends_at)
-         VALUES (?, ?, ?, 'NL', 'trial', ?, ${
+           (id, business_name, business_type, owner_email, country, status, public_slug, trial_ends_at)
+         VALUES (?, ?, ?, ?, 'NL', 'trial', ?, ${
            env.TRIAL_DAYS_DEFAULT > 0
              ? `DATE_ADD(NOW(), INTERVAL ${env.TRIAL_DAYS_DEFAULT} DAY)`
              : "NULL"
          })`,
-        [merchantId, input.businessName, input.ownerEmail, publicSlug]
+        [merchantId, input.businessName, input.businessType ?? null, input.ownerEmail, publicSlug]
       );
 
       await conn.execute<ResultSetHeader>(
@@ -385,13 +385,13 @@ authRouter.post(
 
       await conn.execute<ResultSetHeader>(
         `INSERT INTO merchants
-           (id, business_name, owner_email, country, status, public_slug, trial_ends_at)
-         VALUES (?, ?, ?, 'NL', 'trial', ?, ${
+           (id, business_name, business_type, owner_email, country, status, public_slug, trial_ends_at)
+         VALUES (?, ?, ?, ?, 'NL', 'trial', ?, ${
            env.TRIAL_DAYS_DEFAULT > 0
              ? `DATE_ADD(NOW(), INTERVAL ${env.TRIAL_DAYS_DEFAULT} DAY)`
              : "NULL"
          })`,
-        [merchantId, input.businessName, identity.email, publicSlug]
+        [merchantId, input.businessName, input.businessType ?? null, identity.email, publicSlug]
       );
 
       // password_hash stays NULL, and that already works: /login checks for it
