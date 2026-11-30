@@ -84,8 +84,6 @@ interface PassBits {
   headerLabel: string;          // "Stamps" / "Points"
   headerValue: string;          // "4 / 6" / "420 / 1000"
   headerChangeMsg: string;      // notification text on change
-  remainingValue: string;       // "2"  / "580"
-  remainingChangeMsg: string;
   progressBody: string;
   lifetimeBody: string;
   termsBody: string;
@@ -114,8 +112,6 @@ function renderBits(
         unitLabel: "points",
         rewardText: program.rewardText,
       }),
-      remainingValue: String(remaining),
-      remainingChangeMsg: "%@ points to your reward",
       progressBody: `${card.state.points_current} of ${program.pointsForReward} points · ${remaining} to go`,
       lifetimeBody: `${card.state.total_lifetime} points earned · ${card.state.rewards_redeemed} rewards redeemed${
         card.state.total_expired > 0 ? ` · ${card.state.total_expired} expired` : ""
@@ -145,8 +141,6 @@ function renderBits(
       unitLabel: "stamps",
       rewardText: program.rewardText,
     }),
-    remainingValue: String(remaining),
-    remainingChangeMsg: "%@ stamps to your reward",
     progressBody: `${stampState.stamps_current} of ${stampsRequired} stamps · ${remaining} to go`,
     lifetimeBody: `${stampState.total_lifetime} stamps collected · ${stampState.rewards_redeemed} rewards redeemed`,
     termsBody:
@@ -290,15 +284,13 @@ export async function buildPkPass(
         { key: "member", label: "Member", value: card.customerName ?? "Member" }
       );
     }
-    pass.auxiliaryFields.push(
-      {
-        key: "remaining",
-        label: "To go",
-        value: bits.remainingValue,
-        changeMessage: bits.remainingChangeMsg,
-      },
-      { key: "memberId", label: "Member ID", value: memberId(card.id) }
-    );
+    // No auxiliary fields, on purpose. With a strip, a storeCard puts
+    // secondary and auxiliary fields on ONE row, and four fields there read as
+    // clutter on a real iPhone. "To go" repeated the header ("Stamps 0 / 6"),
+    // and the member id is already printed under the QR code (barcode
+    // altText). The header keeps its changeMessage, so a stamp still gives one
+    // lock-screen notification (the second, "%@ stamps to your reward", went
+    // with "To go").
     pass.backFields.push(
       { key: "progress", label: "Progress", value: bits.progressBody },
       { key: "lifetime", label: "Lifetime", value: bits.lifetimeBody },

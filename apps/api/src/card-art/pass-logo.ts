@@ -1,6 +1,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { logger } from "../logger.js";
 import type { LogoBytes } from "../merchants/logo.js";
+import { inspectImage } from "../merchants/image.js";
 
 /**
  * The café's own logo, as the three `logo.png` files an Apple pass carries.
@@ -22,9 +23,12 @@ import type { LogoBytes } from "../merchants/logo.js";
  * both at once with the dependency we already use for the card strip — no
  * sharp, no new native build in the Docker image.
  *
- * `preserveAspectRatio="xMinYMid meet"` scales to fit without distorting and
- * pins it left, which is where Wallet places the logo. A tall square logo
- * therefore ends up narrow rather than stretched.
+ * 🚨 The canvas is as wide as the logo itself, never a fixed 160. Wallet
+ * draws `logoText` (the café name) to the right of the image's FULL width,
+ * transparent padding included. A square logo on a 160×50 canvas left 110pt
+ * of invisible padding, which pushed the name to the middle of the pass and
+ * truncated it ("Sip..."), as a café owner saw on a real iPhone. So the
+ * canvas is 50pt tall and `50 × aspect` wide, capped at 160 for wide logos.
  *
  * ⚠️ Transparency is preserved; a JPEG logo keeps whatever background it was
  * saved with. There is nothing we can do about that here, and guessing at a
@@ -67,16 +71,17 @@ export function buildPassLogoSet(logo: LogoBytes | null): PassLogoSet | null {
 
   try {
     const href = `data:${logo.contentType};base64,${logo.bytes.toString("base64")}`;
+    const w = logoCanvasWidth(logo.bytes);
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
-      `width="${LOGO_W}" height="${LOGO_H}" viewBox="0 0 ${LOGO_W} ${LOGO_H}">` +
-      `<image x="0" y="0" width="${LOGO_W}" height="${LOGO_H}" ` +
+      `width="${w}" height="${LOGO_H}" viewBox="0 0 ${w} ${LOGO_H}">` +
+      `<image x="0" y="0" width="${w}" height="${LOGO_H}" ` +
       `preserveAspectRatio="xMinYMid meet" xlink:href="${href}"/>` +
       `</svg>`;
 
     const render = (scale: number): Buffer =>
       Buffer.from(
-        new Resvg(svg, { fitTo: { mode: "width", value: LOGO_W * scale } })
+        new Resvg(svg, { fitTo: { mode: "width", value: w * scale } })
           .render()
           .asPng()
       );
@@ -101,4 +106,15 @@ export function buildPassLogoSet(logo: LogoBytes | null): PassLogoSet | null {
     );
     return null;
   }
+}
+
+/**
+ * Width of the logo canvas in points: the logo's own aspect at 50pt tall,
+ * capped at Apple's 160. Falls back to a square when the header can't be read
+ * (inspectImage already accepted the file at upload, so that is unexpected).
+ */
+export function logoCanvasWidth(bytes: Buffer): number {
+  const checked = inspectImage(bytes);
+  const aspect = checked.ok && checked.info.height > 0 ? checked.info.width / checked.info.height : 1;
+  return Math.max(1, Math.min(LOGO_W, Math.round(LOGO_H * aspect)));
 }
