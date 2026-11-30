@@ -74,33 +74,83 @@ export function CardPreview({
       : null;
 
   const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
-  const frameWidth = size === "compact" ? "w-[210px]" : "w-[280px]";
+  const compact = size === "compact";
+  const frameWidth = compact ? "w-[210px]" : "w-[280px]";
 
-  // The screen is held at a phone's proportions instead of collapsing to the
-  // height of its contents.
-  //
-  // A pass is short — title, art, two labels, a barcode — so a content-sized
-  // frame came out roughly 280×330, which is not the shape of any phone and
-  // read as a broken box rather than a preview. It was least convincing on
-  // points cards, where a progress bar replaces the taller stamp grid. The
-  // template gallery never showed the problem because it renders at 210px,
-  // where the same content happens to land near the right proportions.
-  //
-  // Empty space below the pass is correct, not a gap to fill: that is exactly
-  // what Wallet shows on a real device.
-  const screenShape = size === "compact" ? "" : "aspect-[9/16]";
+  // A modern iPhone at its real proportions (about 1 : 2.05), showing
+  // Wallet's opened-pass view: black backdrop, close and more buttons, the
+  // pass, and the home indicator. The screen keeps the phone's shape rather
+  // than collapsing to the pass: a pass is short, and the empty space below
+  // it is exactly what Wallet shows on a real device. The compact size (the
+  // template gallery) drops the fixed height so a grid of them stays tidy.
+  const screenShape = compact ? "" : "aspect-[1/2.05]";
 
   return (
     <div className={`${frameWidth} shrink-0`}>
-      {/* Phone frame */}
-      <div className="rounded-[2rem] bg-neutral-900 p-2.5 shadow-lg ring-1 ring-black/10">
+      {/* Phone frame: thin metallic edge, side buttons, deep soft shadow */}
+      <div
+        className={`relative bg-[#070c0a] ${compact ? "rounded-[34px] p-[7px]" : "rounded-[46px] p-[9px]"}`}
+        style={{
+          boxShadow:
+            "0 0 0 1.5px #2c3a35, 0 0 0 6px rgba(255,255,255,0.08), 0 30px 60px -24px rgba(10,27,23,0.55), 0 10px 24px -10px rgba(10,27,23,0.35)",
+        }}
+      >
+        <span aria-hidden className="absolute -left-[3px] top-[18%] h-[7%] w-[3px] rounded-l bg-[#1d2622]" />
+        <span aria-hidden className="absolute -left-[3px] top-[28%] h-[11%] w-[3px] rounded-l bg-[#1d2622]" />
+        <span aria-hidden className="absolute -right-[3px] top-[24%] h-[14%] w-[3px] rounded-r bg-[#1d2622]" />
         <div
-          className={`relative overflow-hidden rounded-[1.6rem] bg-neutral-100 ${screenShape}`}
+          className={`relative overflow-hidden bg-black ${compact ? "rounded-[28px]" : "rounded-[38px]"} ${screenShape}`}
         >
-          {/* notch */}
-          <div className="absolute left-1/2 top-1.5 z-10 h-3.5 w-16 -translate-x-1/2 rounded-full bg-neutral-900" />
+          {/* Dynamic Island */}
+          <div
+            aria-hidden
+            className={`absolute left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#050505] ${
+              compact ? "top-[7px] h-[18px] w-[62px]" : "top-[9px] h-[24px] w-[82px]"
+            }`}
+          />
+          {/* Status bar */}
+          <div
+            aria-hidden
+            className={`flex items-center justify-between font-semibold text-white ${
+              compact ? "h-[30px] px-5 text-[9px]" : "h-[40px] px-7 text-[12px]"
+            }`}
+          >
+            <span>9:41</span>
+            <span className="flex items-center gap-1">
+              <svg viewBox="0 0 14 9" fill="currentColor" className="h-[8px] w-auto">
+                <rect x="0" y="6" width="2.5" height="3" rx="0.6" />
+                <rect x="3.8" y="4" width="2.5" height="5" rx="0.6" />
+                <rect x="7.6" y="2" width="2.5" height="7" rx="0.6" />
+                <rect x="11.4" y="0" width="2.5" height="9" rx="0.6" />
+              </svg>
+              <svg viewBox="0 0 25 12" fill="none" className="h-[9px] w-auto">
+                <rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="currentColor" opacity="0.4" />
+                <rect x="2" y="2" width="16" height="8" rx="1.8" fill="currentColor" />
+              </svg>
+            </span>
+          </div>
+          {/* Wallet's close and more buttons */}
+          <div aria-hidden className={`flex items-center justify-between ${compact ? "px-3 pb-2" : "px-3.5 pb-3"}`}>
+            {["✕", "•••"].map((g) => (
+              <span
+                key={g}
+                className={`grid place-items-center rounded-full bg-white/15 font-semibold text-white ${
+                  compact ? "h-6 w-6 text-[9px]" : "h-8 w-8 text-[11px]"
+                }`}
+              >
+                {g}
+              </span>
+            ))}
+          </div>
+          {/* Home indicator */}
+          <div
+            aria-hidden
+            className={`absolute bottom-[7px] left-1/2 h-[4px] -translate-x-1/2 rounded-full bg-white/70 ${
+              compact ? "w-[70px]" : "w-[96px]"
+            }`}
+          />
 
-          <div className="px-2.5 pb-3 pt-7">
+          <div className="px-2.5 pb-6">
             {/* The pass itself */}
             <div
               className="overflow-hidden rounded-xl shadow-sm"
@@ -173,7 +223,7 @@ export function CardPreview({
               </div>
             </div>
 
-            <p className="mt-2 text-center text-[9px] text-neutral-400">
+            <p className="mt-2 text-center text-[9px] text-white/40">
               {programName}
             </p>
           </div>
