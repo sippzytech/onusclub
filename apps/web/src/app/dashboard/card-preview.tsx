@@ -225,7 +225,10 @@ export function CardPreview({
                       dangerouslySetInnerHTML={{ __html: qrSvg }}
                     />
                   ) : (
-                    <div className="h-full w-full rounded-sm bg-[repeating-linear-gradient(90deg,#111_0_2px,#fff_2px_4px)]" />
+                    <div
+                      className="[&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+                      dangerouslySetInnerHTML={{ __html: SAMPLE_QR_SVG }}
+                    />
                   )}
                 </div>
               </div>
@@ -240,3 +243,41 @@ export function CardPreview({
     </div>
   );
 }
+
+/**
+ * A QR-shaped stand-in for previews, where there is no card yet to encode:
+ * the three finder squares, timing rows and a fixed pseudo-random module
+ * field, 25×25 like a real version-2 code. Decorative and deliberately not
+ * scannable. The previous stand-in was vertical stripes, which read as a
+ * barcode rather than the QR every pass actually carries.
+ */
+const SAMPLE_QR_SVG = (() => {
+  const n = 25;
+  const cells: string[] = [];
+  const inFinder = (x: number, y: number): boolean =>
+    (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
+  let seed = 11;
+  const rnd = (): number => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  for (let y = 0; y < n; y += 1) {
+    for (let x = 0; x < n; x += 1) {
+      if (inFinder(x, y)) continue;
+      const timing = (x === 6 || y === 6) && (x + y) % 2 === 0;
+      if (timing || rnd() > 0.5) cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+    }
+  }
+  const finder = (x: number, y: number): string =>
+    `<rect x="${x}" y="${y}" width="7" height="7"/>` +
+    `<rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/>` +
+    `<rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" fill="#111">` +
+    cells.join("") +
+    finder(0, 0) +
+    finder(n - 7, 0) +
+    finder(0, n - 7) +
+    `</svg>`
+  );
+})();
