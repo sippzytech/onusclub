@@ -164,7 +164,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
             className={inputClass}
-            placeholder="Café Bloom"
+            placeholder="e.g. Café Bloom"
           />
         </Field>
         {error ? <ErrorNote>{error}</ErrorNote> : null}
@@ -195,7 +195,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
           Google will not run in an embedded webview, and not every owner
           wants a Google account on their business. */}
       <form onSubmit={onSubmit} className="space-y-4">
-        <Field id="signup-business" label="Business name">
+        <Field id="signup-business" label="Business name" hint="Shown on your customers’ loyalty card.">
           <input
             id="signup-business"
             autoComplete="organization"
@@ -203,7 +203,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
             className={inputClass}
-            placeholder="Café Bloom"
+            placeholder="e.g. Café Bloom"
           />
         </Field>
         <Field id="signup-name" label="Your name">
@@ -214,7 +214,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
             className={inputClass}
-            placeholder="Emma de Vries"
+            placeholder="e.g. Emma de Vries"
           />
         </Field>
         <Field id="signup-email" label="Your email">
@@ -226,11 +226,10 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
             value={ownerEmail}
             onChange={(e) => setOwnerEmail(e.target.value)}
             className={inputClass}
-            placeholder="you@yourcafe.nl"
+            placeholder="name@yourbusiness.com"
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="signup-password" label="Password">
+        <Field id="signup-password" label="Password" hint="At least 8 characters.">
             <PasswordInput
               id="signup-password"
               autoComplete="new-password"
@@ -238,7 +237,7 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="8+ characters"
+              placeholder="Create a password"
             />
           </Field>
           <Field id="signup-confirm" label="Confirm password">
@@ -249,10 +248,9 @@ export function SignupForm({ googleClientId }: { googleClientId: string }): JSX.
               minLength={8}
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              placeholder="Type it again"
+              placeholder="Repeat your password"
             />
           </Field>
-        </div>
         {error ? <ErrorNote>{error}</ErrorNote> : null}
         <button type="submit" disabled={pending} className={primaryButtonClass}>
           {pending ? "Creating account…" : "Create account"}

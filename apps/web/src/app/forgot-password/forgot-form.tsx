@@ -59,7 +59,7 @@ export function ForgotPasswordForm(): JSX.Element {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className={inputClass}
-          placeholder="you@yourcafe.nl"
+          placeholder="name@yourbusiness.com"
         />
       </Field>
       {result?.error ? <ErrorNote>{result.error}</ErrorNote> : null}

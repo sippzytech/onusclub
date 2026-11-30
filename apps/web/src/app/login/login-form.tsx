@@ -86,7 +86,7 @@ export function LoginForm({ googleClientId }: { googleClientId: string }): JSX.E
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className={inputClass}
-            placeholder="you@yourcafe.nl"
+            placeholder="name@yourbusiness.com"
           />
         </Field>
         <Field
