@@ -87,6 +87,26 @@ export async function isPlatformAdmin(userId: string): Promise<boolean> {
  * It also matches what the cross-tenant isolation suite already asserts
  * everywhere else.
  */
+/**
+ * Whether any platform admin's staff account belongs to this café. Lives here,
+ * not in the delete route, so `platform_admins` keeps its single read path
+ * (CI greps for any other). Deleting such a café would cascade away their
+ * admin access with no way back through the product, so the delete refuses.
+ */
+interface AdminCountRow extends RowDataPacket {
+  n: number;
+}
+export async function merchantHoldsPlatformAdmin(merchantId: string): Promise<boolean> {
+  const [rows] = await pool.execute<AdminCountRow[]>(
+    `SELECT COUNT(*) AS n
+       FROM platform_admins pa
+       JOIN staff_users su ON su.id = pa.staff_user_id
+      WHERE su.merchant_id = ?`,
+    [merchantId]
+  );
+  return (rows[0]?.n ?? 0) > 0;
+}
+
 export function requirePlatformAdmin(
   req: Request,
   _res: Response,
