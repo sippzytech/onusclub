@@ -51,7 +51,6 @@ async function signOut(): Promise<void> {
 export function DashboardNav({
   businessName,
   email,
-  isPremium,
   isPlatformAdmin,
 }: {
   businessName: string;
@@ -94,15 +93,7 @@ export function DashboardNav({
     };
   }, [menu]);
 
-  const planLink = (
-    <Link
-      href="/dashboard/team"
-      className="block rounded-2xl px-4 py-3 text-[14px] hover:bg-brand-cream/10"
-    >
-      {isPremium ? "Pro plan · Manage" : "Free plan · "}
-      {isPremium ? null : <span className="font-semibold text-brand-gold">Upgrade</span>}
-    </Link>
-  );
+
 
   return (
     <header className="sticky top-0 z-40 px-4 pt-3 sm:pt-4">
@@ -177,7 +168,6 @@ export function DashboardNav({
                     {t.label}
                   </Link>
                 ))}
-                {planLink}
                 {isPlatformAdmin ? (
                   <Link href="/admin" role="menuitem" className="block rounded-2xl px-4 py-3 text-[14px] text-amber-300 hover:bg-brand-cream/10">
                     Platform admin
@@ -230,7 +220,6 @@ export function DashboardNav({
               {t.label}
             </Link>
           ))}
-          {planLink}
           {isPlatformAdmin ? (
             <Link href="/admin" className="block rounded-2xl px-4 py-3 text-[16px] text-amber-300 hover:bg-brand-cream/10">
               Platform admin

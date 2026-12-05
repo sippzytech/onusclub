@@ -92,31 +92,13 @@ function rowToDelivery(row: DeliveryRow): MessageDelivery {
   };
 }
 
-interface PremiumRow extends RowDataPacket {
-  is_premium: number;
-}
-
-async function requirePremium(merchantId: string): Promise<void> {
-  const [rows] = await pool.execute<PremiumRow[]>(
-    "SELECT is_premium FROM merchants WHERE id = ? LIMIT 1",
-    [merchantId]
-  );
-  if (rows.length === 0 || !rows[0].is_premium) {
-    throw new ApiError(
-      402,
-      "premium_required",
-      "messaging is a premium feature — unlock to use"
-    );
-  }
-}
-
-// POST /v1/broadcasts — fire a broadcast (async). Premium-only.
+// POST /v1/broadcasts — fire a broadcast (async). Free for every café since
+// 2026-12 (the premium gate was removed when Campaigns became free).
 broadcastsRouter.post(
   "/",
   requireAuth,
   async (req: Request, res: Response<{ broadcastId: string }>) => {
     const ctx = authContext(req);
-    await requirePremium(ctx.merchantId);
     const input = BroadcastCreateInput.parse(req.body);
     const id = await startBroadcast(
       ctx.merchantId,
@@ -157,10 +139,9 @@ broadcastsRouter.post(
   aiDraftLimiter,
   async (req: Request, res: Response<CampaignDraftResponse>) => {
     const ctx = authContext(req);
-    // Premium first, so a café that cannot send broadcasts is told that rather
-    // than being told the AI is unavailable — and so a non-paying account
-    // cannot spend our tokens even when a key IS configured.
-    await requirePremium(ctx.merchantId);
+    // No premium gate any more (Campaigns are free). What still protects our
+    // Anthropic bill: the key is unset in production (503 below), and
+    // aiDraftLimiter caps each café at 20 drafts an hour.
 
     // ⚠️ The order of the next three steps is deliberate, and each step is
     // here rather than later for a specific reason:

@@ -491,32 +491,28 @@ async function main(): Promise<void> {
   );
   await call("POST", "/v1/cards", { customerId: c2.id, programId: program.id }, jwt);
 
-  console.log("→ POST /v1/broadcasts without premium → 402");
-  let premBlocked = false;
-  try {
-    await call(
-      "POST",
-      "/v1/broadcasts",
-      { header: "Should fail", body: "Not premium yet" },
-      jwt
-    );
-  } catch (err) {
-    premBlocked = String(err).includes("402");
-  }
-  assert(premBlocked, "broadcast without premium should 402");
+  // Campaigns are free (2026-12): no premium gate on broadcasts or AI drafts.
+  // A broadcast to an audience that matches nobody proves the gate is gone
+  // without messaging the smoke's customers before the real broadcast tests.
+  console.log("→ POST /v1/broadcasts without premium is accepted (campaigns are free)");
+  const freeBroadcast = await call<{ broadcastId: string }>(
+    "POST",
+    "/v1/broadcasts",
+    { header: "Free now", body: "No premium needed", audienceFilter: { minLifetimeStamps: 10000 } },
+    jwt
+  );
+  assert(freeBroadcast.broadcastId, "broadcast without premium was refused");
 
-  // Day 28. Checked HERE, while premium is still off, because the whole point
-  // is that the premium gate runs BEFORE the AI key is even looked at — a
-  // non-paying account must not be able to spend our Anthropic tokens, and the
-  // only way to prove the ordering is to test it with premium off.
-  console.log("→ POST /v1/broadcasts/drafts without premium → 402");
-  let draftPremBlocked = false;
+  // Drafts: never 402 any more. Without an Anthropic key the answer is 503
+  // (feature off), which is still the designed state in production.
+  console.log("→ POST /v1/broadcasts/drafts without premium is not 402");
+  let draftStatus = "200";
   try {
     await call("POST", "/v1/broadcasts/drafts", { language: "nl" }, jwt);
   } catch (err) {
-    draftPremBlocked = String(err).includes("402");
+    draftStatus = /\b(\d{3})\b/.exec(String(err))?.[1] ?? "error";
   }
-  assert(draftPremBlocked, "AI drafts without premium should 402, not 503");
+  assert(draftStatus !== "402", "AI drafts still answer 402 premium_required");
 
   console.log("→ PATCH /v1/me/preferences { isPremium: true }");
   const upgraded = await call<{ isPremium: boolean; cronsEnabled: boolean }>(
