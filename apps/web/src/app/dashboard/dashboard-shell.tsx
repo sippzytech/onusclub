@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Merchant, SessionUser, TrialStatus } from "@onusclub/shared";
 import { DashboardNav } from "./dashboard-nav";
 import { LogoutButton } from "./logout-button";
+import { jakarta } from "@/components/brand/fonts";
 
 interface Props {
   user: SessionUser;
@@ -12,6 +13,8 @@ interface Props {
   // the page is expected to render its own.
   breadcrumb?: string;
   title?: string;
+  /** Controls shown beside the title, e.g. the Overview's date range. */
+  actions?: ReactNode;
   // Plan tag in the sidebar card. Optional — defaults to free tier copy.
   isPremium?: boolean;
   // Trial state. Optional so pages can adopt it independently; omitted means
@@ -72,6 +75,7 @@ export function DashboardShell({
   merchant,
   breadcrumb,
   title,
+  actions,
   isPremium = false,
   trial,
   isPlatformAdmin = false,
@@ -90,7 +94,8 @@ export function DashboardShell({
     .join("")
     .toUpperCase();
   return (
-    <div className="min-h-screen bg-brand-cream flex">
+    // The website's typeface, like the signed-out pages and setup.
+    <div className={`${jakarta.className} min-h-screen bg-[#fbfaf7] flex`}>
       {/* Sidebar */}
       <aside className="hidden md:flex w-[260px] shrink-0 bg-brand-green text-white flex-col">
         {/* Logo */}
@@ -139,16 +144,23 @@ export function DashboardShell({
       {/* Main column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="bg-brand-cream border-b border-brand-green/10 px-6 md:px-8 py-5 flex items-start justify-between gap-6">
-          <div className="min-w-0">
-            {breadcrumb ? (
-              <p className="text-xs text-brand-olive tracking-wide">{breadcrumb}</p>
-            ) : null}
-            {title ? (
-              <h1 className="font-serif text-3xl text-brand-green mt-1 truncate">
-                {title}
-              </h1>
-            ) : null}
+        <header className="bg-[#fbfaf7] px-6 md:px-8 pt-6 pb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          {/* Styled like the dashboard on onusclub.com: café name small and
+              spaced above a bold title, any page controls beside it. */}
+          <div className="flex min-w-0 flex-wrap items-end gap-x-5 gap-y-3">
+            <div className="min-w-0">
+              {breadcrumb ? (
+                <p className="truncate text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-olive">
+                  {breadcrumb}
+                </p>
+              ) : null}
+              {title ? (
+                <h1 className="mt-0.5 truncate text-[26px] font-extrabold tracking-[-0.02em] text-brand-green">
+                  {title}
+                </h1>
+              ) : null}
+            </div>
+            {actions}
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {/* Search — wired to customers list later */}

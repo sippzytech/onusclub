@@ -49,3 +49,37 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   .auth-wave, .auth-wave-slow, .auth-pop, .auth-banner { animation: none; }
 }
+
+/* ---- Overview: the same entrance motion as the dashboard on onusclub.com ---- */
+@keyframes ov-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.ov-rise { animation: ov-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes ov-fade { from { opacity: 0; } to { opacity: 1; } }
+.ov-fade { animation: ov-fade 0.8s ease both; }
+
+/* The visits line draws itself (path has pathLength="1"). */
+@keyframes ov-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.ov-draw { stroke-dasharray: 1; animation: ov-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes ov-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.ov-grow { animation: ov-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* The returning ring fills to --ov-ring (0..1 of the circle). */
+@keyframes ov-ring { from { stroke-dasharray: 0 1; } to { stroke-dasharray: var(--ov-ring) 1; } }
+.ov-ring { stroke-dasharray: var(--ov-ring) 1; animation: ov-ring 1.2s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes ov-pop {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.ov-pop { animation: ov-pop 0.4s ease-out both; }
+
+@keyframes ov-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.ov-blink { animation: ov-blink 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-rise, .ov-fade, .ov-draw, .ov-grow, .ov-ring, .ov-pop, .ov-blink { animation: none; }
+}
