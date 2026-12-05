@@ -282,7 +282,10 @@ export function CustomersBoard({ customers, cards, programs }: {
     <div className="space-y-4">
       {/* Filters, search and the two actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
+        {/* Scrolls sideways on a phone. The 2 px of padding is room for the
+            chips' 1 px ring, which a scrolling box would otherwise clip; from
+            sm up they wrap and nothing needs to scroll or clip at all. */}
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0.5 [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((f) => {
             const n = rows.filter(tests[f.id]).length;
             const on = filter === f.id;
