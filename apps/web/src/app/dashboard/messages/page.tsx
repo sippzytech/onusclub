@@ -10,7 +10,17 @@ import { SweepTriggers } from "./sweep-triggers";
 
 export const dynamic = "force-dynamic";
 
-export default async function MessagesPage(): Promise<JSX.Element> {
+const SEGMENTS = ["champions", "promising", "new", "at_risk", "sleeping", "lost"] as const;
+
+export default async function MessagesPage({
+  searchParams,
+}: {
+  searchParams: { segment?: string };
+}): Promise<JSX.Element> {
+  // From the Overview's customer groups: preselect that group as the audience.
+  const segment = (SEGMENTS as readonly string[]).includes(searchParams.segment ?? "")
+    ? searchParams.segment
+    : undefined;
   const { jwt, user, merchant, preferences, trial, aiDraftingAvailable } =
     await requireSession();
 
@@ -53,7 +63,7 @@ export default async function MessagesPage(): Promise<JSX.Element> {
               Sends in the background — you can leave this page and check back later.
             </p>
             <div className="mt-4">
-              <BroadcastComposer aiAvailable={aiDraftingAvailable} />
+              <BroadcastComposer aiAvailable={aiDraftingAvailable} initialSegment={segment} />
             </div>
           </div>
 

@@ -12,18 +12,24 @@ import type {
 
 export function BroadcastComposer({
   aiAvailable,
+  initialSegment,
 }: {
   /** False when the deployment has no Anthropic key — then no button is shown. */
   aiAvailable: boolean;
+  /**
+   * Arriving from the Overview's customer groups ("Message them"): start with
+   * that group already chosen as the audience.
+   */
+  initialSegment?: string;
 }): JSX.Element {
   const router = useRouter();
   const [header, setHeader] = useState("");
   const [body, setBody] = useState("");
-  const [filterMode, setFilterMode] = useState<"all" | "filtered">("all");
+  const [filterMode, setFilterMode] = useState<"all" | "filtered">(initialSegment ? "filtered" : "all");
   const [minStamps, setMinStamps] = useState<string>("");
   const [withBirthdayThisMonth, setWithBirthdayThisMonth] = useState(false);
   const [programId, setProgramId] = useState<string>("");
-  const [rfmSegment, setRfmSegment] = useState<string>("");
+  const [rfmSegment, setRfmSegment] = useState<string>(initialSegment ?? "");
   const [programs, setPrograms] = useState<Program[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

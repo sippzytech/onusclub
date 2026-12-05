@@ -23,6 +23,7 @@ interface Item {
   label: string;
 }
 
+// Analytics is not here either: it is "View more details" on the Overview.
 // "Scan" is not here on purpose: it is the big button at the top of the
 // Overview, one tap from the first screen, and the scan page links back.
 const MAIN: Item[] = [
@@ -30,7 +31,6 @@ const MAIN: Item[] = [
   { href: "/dashboard/customers", label: "Customers" },
   { href: "/dashboard/messages", label: "Campaigns" },
   { href: "/dashboard/card-builder", label: "Card" },
-  { href: "/dashboard/analytics", label: "Analytics" },
 ];
 
 const MORE: Item[] = [

@@ -6,7 +6,11 @@ import { CustomersBoard } from "./customers-board";
 
 export const dynamic = "force-dynamic";
 
-export default async function CustomersPage(): Promise<JSX.Element> {
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: { open?: string };
+}): Promise<JSX.Element> {
   const { jwt, user, merchant, preferences, trial } = await requireSession();
   const [{ customers }, { cards }, { programs }] = await Promise.all([
     apiFetch<{ customers: Customer[] }>("/v1/customers", { jwt }),
@@ -25,7 +29,7 @@ export default async function CustomersPage(): Promise<JSX.Element> {
       breadcrumb={merchant.businessName}
       title={`Customers · ${customers.length}`}
     >
-      <CustomersBoard customers={customers} cards={cards} programs={programs} />
+      <CustomersBoard customers={customers} cards={cards} programs={programs} openCustomerId={searchParams.open} />
     </DashboardShell>
   );
 }

@@ -124,10 +124,12 @@ function Progress({ card }: { card: Card | null }): JSX.Element {
   );
 }
 
-export function CustomersBoard({ customers, cards, programs }: {
+export function CustomersBoard({ customers, cards, programs, openCustomerId }: {
   customers: Customer[];
   cards: Card[];
   programs: Array<{ id: string; name: string }>;
+  /** Open this customer's panel straight away (?open=, from the Overview's top customers). */
+  openCustomerId?: string;
 }): JSX.Element {
   const router = useRouter();
   const [filter, setFilter] = useState<FilterId>("all");
@@ -136,10 +138,14 @@ export function CustomersBoard({ customers, cards, programs }: {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"add" | "import" | "customer" | null>(null);
+  const [panel, setPanel] = useState<"add" | "import" | "customer" | null>(
+    openCustomerId && customers.some((c) => c.id === openCustomerId) ? "customer" : null
+  );
   // The customer whose panel is open (tapping a row), by id, so it follows the
   // list when it refreshes after a stamp.
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(
+    openCustomerId && customers.some((c) => c.id === openCustomerId) ? openCustomerId : null
+  );
   // The "give them their card" panel, after adding someone or from a row.
   const [cardFor, setCardFor] = useState<{
     cardId: string;

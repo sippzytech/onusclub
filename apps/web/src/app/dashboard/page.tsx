@@ -18,6 +18,7 @@ import { DashboardShell } from "./dashboard-shell";
 import { EmailHealthBanner } from "./email-health-banner";
 import { OverviewBoard, type OverviewData } from "./overview-board";
 import { OverviewActions } from "./overview-actions";
+import { OverviewDetails, type OverviewDetailsData } from "./overview-details";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ const RANGES = [
   { value: "7d", label: "7 days", days: 7 },
   { value: "30d", label: "30 days", days: 30 },
   { value: "90d", label: "90 days", days: 90 },
+  { value: "12m", label: "12 months", days: 365 },
 ] as const;
 type OverviewRange = (typeof RANGES)[number]["value"];
 
@@ -60,6 +62,17 @@ const SEGMENT_CHIPS: { segment: RfmSegment; label: string; cls: string }[] = [
   { segment: "promising", label: "Promising", cls: "bg-[#D6E6CF] text-brand-green" },
   { segment: "at_risk", label: "At risk", cls: "bg-[#f3d9a4] text-[#7a5414]" },
   { segment: "sleeping", label: "Sleeping", cls: "bg-brand-green/10 text-brand-green" },
+];
+
+// The six groups behind "View more details", with what each one means. Same
+// wording the Analytics tab used.
+const SEGMENT_DETAIL: { segment: RfmSegment; label: string; text: string; tone: string; bar: string }[] = [
+  { segment: "champions", label: "Champions", text: "Your best customers. Worth asking for a Google review.", tone: "bg-[#eef6ea] text-[#1f4d36] ring-[#cfe3c6]", bar: "bg-[#2f6b4c]" },
+  { segment: "promising", label: "Promising", text: "Coming back, not yet regulars. A nudge turns these into champions.", tone: "bg-brand-cream/60 text-brand-green ring-brand-green/10", bar: "bg-brand-green/70" },
+  { segment: "new", label: "New", text: "One visit so far. The second visit is where loyalty sticks.", tone: "bg-brand-cream/60 text-brand-green ring-brand-green/10", bar: "bg-brand-green/50" },
+  { segment: "at_risk", label: "At risk", text: "Used to come often, gone quiet. This is where a win-back pays.", tone: "bg-[#fbf1dc] text-[#7a5414] ring-[#f0dcae]", bar: "bg-brand-gold" },
+  { segment: "sleeping", label: "Sleeping", text: "Occasional visitors who have drifted. Cheap to try, low expectation.", tone: "bg-white text-brand-olive ring-brand-green/10", bar: "bg-brand-olive/40" },
+  { segment: "lost", label: "Lost", text: "Long gone. Usually better to spend the effort on the groups above.", tone: "bg-white text-brand-olive ring-brand-green/10", bar: "bg-brand-olive/25" },
 ];
 
 function timeAgo(iso: string): string {
@@ -95,7 +108,7 @@ function hourWindow(hours: { hour: number; visits: number }[]): { h: string; v: 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: { range?: string };
+  searchParams: { range?: string; details?: string };
 }): Promise<JSX.Element> {
   const { jwt, user, merchant, preferences, trial, isPlatformAdmin, publicSlug } =
     await requireSession();
@@ -156,7 +169,7 @@ export default async function DashboardPage({
     segments?.segments.find((x) => x.segment === s)?.customers ?? 0;
 
   const data: OverviewData = {
-    rangeLabel: `last ${rangeInfo.days} days`,
+    rangeLabel: range === "12m" ? "last 12 months" : `last ${rangeInfo.days} days`,
     currency,
     stats: [
       { label: "Active customers", value: customers.length, note: `+${newThisMonth} this month` },
@@ -164,7 +177,7 @@ export default async function DashboardPage({
         ? {
             label: allStamp ? "Stamps issued" : "Visits",
             value: detail.totalVisits,
-            note: `last ${rangeInfo.days} days`,
+            note: range === "12m" ? "last 12 months" : `last ${rangeInfo.days} days`,
           }
         : { label: allStamp ? "Stamps issued" : "Visits", value: totalStamps, note: "all time" },
       { label: "Rewards redeemed", value: totalRewards, note: "all time" },
@@ -194,6 +207,40 @@ export default async function DashboardPage({
     })),
   };
 
+  // Card id -> customer id, so a top customer opens their panel.
+  const customerOfCard = new Map(cards.map((c) => [c.id, c.customerId]));
+  const groupCounts = SEGMENT_DETAIL.map((g) => segCount(g.segment));
+  const biggestGroup = Math.max(1, ...groupCounts);
+  const details: OverviewDetailsData = {
+    rangeLabel: range === "12m" ? "last 12 months" : `last ${rangeInfo.days} days`,
+    revenue: detail?.series.map((d) => d.revenueCents) ?? [],
+    revenueTotal: money(detail?.totalRevenueCents ?? 0),
+    avgSale: detail?.aovCents != null ? money(detail.aovCents) : null,
+    classified: segments?.totalClassified ?? 0,
+    segments: SEGMENT_DETAIL.map((g, i) => ({
+      id: g.segment,
+      label: g.label,
+      n: groupCounts[i],
+      spend: money(segments?.segments.find((x) => x.segment === g.segment)?.revenueCents ?? 0),
+      share: groupCounts[i] / biggestGroup,
+      text: g.text,
+      tone: g.tone,
+      bar: g.bar,
+    })),
+    topVisits: (detail?.topByVisits ?? []).map((t) => ({
+      key: t.cardId,
+      name: t.customerName ?? "Customer",
+      value: `${t.visits} visit${t.visits === 1 ? "" : "s"}`,
+      customerId: customerOfCard.get(t.cardId) ?? null,
+    })),
+    topSpend: (detail?.topByRevenue ?? []).map((t) => ({
+      key: t.cardId,
+      name: t.customerName ?? "Customer",
+      value: money(t.revenueCents),
+      customerId: customerOfCard.get(t.cardId) ?? null,
+    })),
+  };
+
   return (
     <DashboardShell
       trial={trial}
@@ -208,7 +255,11 @@ export default async function DashboardPage({
           {RANGES.map((r) => (
             <Link
               key={r.value}
-              href={r.value === "30d" ? "/dashboard" : `/dashboard?range=${r.value}`}
+              // Keeps "View more details" open when it was.
+              href={`/dashboard?${new URLSearchParams({
+                ...(r.value !== "30d" ? { range: r.value } : {}),
+                ...(searchParams.details === "1" ? { details: "1" } : {}),
+              }).toString()}`}
               aria-current={r.value === range ? "page" : undefined}
               className={`rounded-full px-3 py-1.5 transition-colors ${
                 r.value === range ? "bg-brand-green text-brand-cream" : "text-brand-green/60 hover:text-brand-green"
@@ -258,6 +309,9 @@ export default async function DashboardPage({
         ) : null}
 
         <OverviewBoard data={data} />
+
+        {/* What used to be the Analytics tab, behind one button. */}
+        <OverviewDetails data={details} startOpen={searchParams.details === "1"} />
       </div>
     </DashboardShell>
   );
