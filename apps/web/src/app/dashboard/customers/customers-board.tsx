@@ -453,6 +453,9 @@ export function CustomersBoard({ customers, cards, programs }: {
                     {r.visits > 0 ? (
                       <span className="text-brand-olive/60"> · {r.visits} visit{r.visits === 1 ? "" : "s"}</span>
                     ) : null}
+                    {/* The row opens the customer's page (history, manual
+                        stamp and redeem); the arrow says so. */}
+                    {href ? <span aria-hidden className="ml-2 text-[16px] text-brand-olive/50">›</span> : null}
                   </span>
                 </>
               );
@@ -500,11 +503,6 @@ export function CustomersBoard({ customers, cards, programs }: {
                         >
                           Send card
                         </button>
-                        {href ? (
-                          <Link href={href} role="menuitem" className="block rounded-xl px-3 py-2 text-[13px] text-brand-green hover:bg-brand-cream/60">
-                            Open card
-                          </Link>
-                        ) : null}
                         <button
                           type="button"
                           role="menuitem"
