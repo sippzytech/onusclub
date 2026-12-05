@@ -23,7 +23,7 @@ import { frauncesItalic, jakarta } from "@/components/brand/fonts";
  * named progress, and the step itself on a white card.
  */
 
-const STEP_TITLES = ["Your business", "Your offer", "Your card", "Your first customer"] as const;
+const STEP_TITLES = ["Your business", "Your offer", "Your first customer"] as const;
 
 export function SetupShell({
   businessName,
@@ -98,7 +98,7 @@ export function SetupShell({
 
         {/* Progress: one named segment per step. Scrolls in one row on a
             phone instead of wrapping. */}
-        <ol className="-mx-4 mt-8 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+        <ol className="-mx-4 mt-8 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
           {STEP_TITLES.map((title, i) => {
             const isCurrent = i === step;
             const isDone = done[i] === true;

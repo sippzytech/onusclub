@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { MAX_STAMPS_REQUIRED } from "@onusclub/shared";
+import { MAX_STAMPS_REQUIRED, type CardDesign } from "@onusclub/shared";
 import { ErrorNote, inputClass, primaryButtonClass } from "@/components/auth/auth-ui";
 import { LivePreview } from "./setup/live-preview";
 
@@ -15,11 +15,14 @@ export function CreateProgramForm({
   previewBusinessName,
   previewLogoUrl,
   previewBannerUrl,
+  previewDesign,
 }: {
   /** When given (setup), the live wallet card is shown beside the form. */
   previewBusinessName?: string;
   previewLogoUrl?: string | null;
   previewBannerUrl?: string | null;
+  /** The card colour and icon from setup step 1. */
+  previewDesign?: Partial<CardDesign> | null;
 } = {}): JSX.Element {
   const router = useRouter();
   const [programType, setProgramType] = useState<ProgramType>("stamp");
@@ -269,6 +272,7 @@ export function CreateProgramForm({
           programType={programType}
           logoUrl={previewLogoUrl}
           bannerUrl={previewBannerUrl}
+          design={previewDesign}
         />
       </div>
     </div>

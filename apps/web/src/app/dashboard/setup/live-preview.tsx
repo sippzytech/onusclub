@@ -17,6 +17,7 @@ export function LivePreview({
   businessType,
   logoUrl,
   bannerUrl,
+  design: designOverride,
 }: {
   businessName: string;
   programName: string;
@@ -27,9 +28,13 @@ export function LivePreview({
   businessType?: string | null;
   logoUrl?: string | null;
   bannerUrl?: string | null;
+  /** The colour and icon picked in step 1; wins over the business type's template. */
+  design?: Partial<CardDesign> | null;
 }): JSX.Element {
   const template = businessType ? CARD_TEMPLATES.find((t) => t.id === businessType) : undefined;
-  const design: Partial<CardDesign> | undefined = template?.design;
+  const design: Partial<CardDesign> | undefined = designOverride
+    ? { ...template?.design, ...designOverride }
+    : template?.design;
   // Part-filled, so the stamps read as stamps rather than an empty grid.
   const current = Math.max(1, Math.floor(target / 2));
 

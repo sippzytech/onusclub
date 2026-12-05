@@ -1,9 +1,8 @@
 import Link from "next/link";
-import type { CardDesign, Customer, MerchantBranding, Program } from "@onusclub/shared";
+import { cardStyleDesign, type Customer, type MerchantBranding, type Program } from "@onusclub/shared";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { CreateProgramForm } from "../create-program-form";
-import { DesignEditor } from "../card-builder/design-editor";
 import { QrShareCard } from "../qr-share-card";
 import { SetupShell } from "./setup-shell";
 import { BusinessProfileForm } from "./business-profile-form";
@@ -39,12 +38,6 @@ export const dynamic = "force-dynamic";
  * replaced.
  */
 
-interface ProgramConfig {
-  stamps_required?: number;
-  points_for_reward?: number;
-  design?: Partial<CardDesign>;
-}
-
 export default async function SetupPage({
   searchParams,
 }: {
@@ -63,13 +56,16 @@ export default async function SetupPage({
     () => null
   );
 
-  const first = programs[0] ?? null;
-  const cfg = (first?.configJson ?? null) as ProgramConfig | null;
 
-  // "They designed the card" is a real, readable fact: the editor writes a
-  // design object into config_json on Save. Before that the key is absent and
-  // the card renders from defaults. No flag needed.
-  const hasDesign = Boolean(cfg?.design && Object.keys(cfg.design).length > 0);
+  // The card's look is chosen in step 1 now (colour + stamp icon), so there
+  // is no separate design step. The Card builder still has the full editor.
+  // stampIcon null means step 1's style was never saved, and brandColor is
+  // then the old '#000000' column default rather than a choice.
+  const savedStyle =
+    branding?.stampIcon && branding.brandColor
+      ? { cardColor: branding.brandColor, stampIcon: branding.stampIcon }
+      : null;
+  const styleDesign = savedStyle ? cardStyleDesign(savedStyle.cardColor, savedStyle.stampIcon) : null;
 
   // Named is the first step: signup asks only for email and password, so a
   // brand-new café arrives here with business_name ''. Every other step needs
@@ -79,7 +75,6 @@ export default async function SetupPage({
   const done = [
     named,
     programs.length > 0,
-    hasDesign,
     customers.length > 0,
   ];
   const total = done.length;
@@ -114,8 +109,8 @@ export default async function SetupPage({
             Tell us about your business
           </h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
-            Your name and logo go on every card you give out. You can change
-            them later in Settings.
+            Your name, logo and colours go on every card you give out. You can
+            change them later.
           </p>
           <div className="mt-8">
             <BusinessProfileForm
@@ -125,6 +120,8 @@ export default async function SetupPage({
               askOwnerName={!user.name}
               initialLogoUrl={branding?.logoUrl ?? null}
               initialBannerUrl={branding?.bannerUrl ?? null}
+              initialCardColor={savedStyle?.cardColor ?? null}
+              initialStampIcon={savedStyle?.stampIcon ?? null}
             />
           </div>
         </section>
@@ -148,6 +145,7 @@ export default async function SetupPage({
               previewBusinessName={merchant.businessName}
               previewLogoUrl={branding?.logoUrl ?? null}
               previewBannerUrl={branding?.bannerUrl ?? null}
+              previewDesign={styleDesign}
             />
           </div>
           {programs.length > 0 ? (
@@ -159,62 +157,6 @@ export default async function SetupPage({
       ) : null}
 
       {step === 2 ? (
-        <section>
-          <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
-            Make the card look like your café
-          </h2>
-          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
-            This is what your customers see on their phone. Pick a template or
-            change the colours, then press{" "}
-            <span className="text-brand-green">Save design</span> and we&apos;ll
-            move on.
-          </p>
-          {first ? (
-            <div className="mt-5">
-              <DesignEditor
-                programId={first.id}
-                programName={first.name}
-                businessName={merchant.businessName}
-                rewardText={first.rewardText}
-                programType={first.programType === "points" ? "points" : "stamp"}
-                target={
-                  first.programType === "points"
-                    ? (cfg?.points_for_reward ?? 0)
-                    : (cfg?.stamps_required ?? 0)
-                }
-                initialDesign={cfg?.design ?? {}}
-                logoUrl={branding?.logoUrl ?? null}
-                bannerUrl={branding?.bannerUrl ?? null}
-              />
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-brand-olive">
-              You need an offer first.{" "}
-              <Link href="/dashboard/setup?step=1" className="underline">
-                Go back a step
-              </Link>
-              .
-            </p>
-          )}
-
-          {!branding?.logoUrl ? (
-            <p className="mt-6 rounded-2xl bg-brand-cream/70 px-5 py-4 text-sm text-brand-olive">
-              No logo yet, so cards show the OnUsClub badge for now. You can add
-              yours in{" "}
-              <Link href="/dashboard/setup?step=0" className="underline text-brand-green">
-                step 1
-              </Link>
-              {" "}or in{" "}
-              <Link href="/dashboard/settings" className="underline text-brand-green">
-                Settings
-              </Link>
-              .
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {step === 3 ? (
         <section>
           <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
             Get your first customer on the card

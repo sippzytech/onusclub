@@ -8,7 +8,6 @@ import {
   STAMP_ICON_IDS,
   STAMP_ICON_LABELS,
   renderStampIcon,
-  type BadgeStyle,
   type CardDesign,
   type StampIconId,
 } from "@onusclub/shared";
@@ -27,12 +26,6 @@ interface Props {
   logoUrl?: string | null;
   bannerUrl?: string | null;
 }
-
-const BADGE_STYLES: { id: BadgeStyle; label: string }[] = [
-  { id: "filled", label: "Filled" },
-  { id: "outline", label: "Outline" },
-  { id: "bare", label: "Icon only" },
-];
 
 export function DesignEditor({
   programId,
@@ -170,47 +163,6 @@ export function DesignEditor({
           />
         </div>
 
-        {isStamp ? (
-          <>
-            <div>
-              <label className="block text-xs font-medium uppercase tracking-wider text-brand-olive">
-                Badge style
-              </label>
-              <div className="mt-2 inline-flex rounded-lg border border-brand-green/15 p-1">
-                {BADGE_STYLES.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => set("badgeStyle", b.id)}
-                    className={
-                      "rounded-md px-3 py-1.5 text-sm transition-colors " +
-                      (design.badgeStyle === b.id
-                        ? "bg-brand-green text-white"
-                        : "text-brand-olive hover:text-brand-green")
-                    }
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-          </>
-        ) : null}
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField
-            label="Progress label"
-            value={design.progressLabel}
-            onChange={(v) => set("progressLabel", v)}
-          />
-          <TextField
-            label="Reward label"
-            value={design.rewardsLabel}
-            onChange={(v) => set("rewardsLabel", v)}
-          />
-        </div>
-
         <div className="flex flex-wrap items-center gap-3 border-t border-brand-green/10 pt-4">
           <button
             type="button"
@@ -292,31 +244,6 @@ function ColorField({
           className="w-24 rounded-md border border-brand-green/15 px-2 py-1.5 text-sm uppercase tabular-nums"
         />
       </div>
-    </div>
-  );
-}
-
-function TextField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-}): JSX.Element {
-  return (
-    <div>
-      <label className="block text-xs font-medium uppercase tracking-wider text-brand-olive">
-        {label}
-      </label>
-      <input
-        type="text"
-        value={value}
-        maxLength={40}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-2 block w-full rounded-md border border-brand-green/15 px-3 py-2 text-sm"
-      />
     </div>
   );
 }

@@ -2,7 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { BUSINESS_TYPES, type BusinessType } from "@onusclub/shared";
+import {
+  BUSINESS_TYPES,
+  CARD_COLOR_SWATCHES,
+  CARD_TEMPLATES,
+  STAMP_ICON_IDS,
+  STAMP_ICON_LABELS,
+  cardStyleDesign,
+  renderStampIcon,
+  type BusinessType,
+  type StampIconId,
+} from "@onusclub/shared";
 import { inputClass as authInputClass, primaryButtonClass } from "@/components/auth/auth-ui";
 import { LivePreview } from "./live-preview";
 import { BrandImageUpload } from "./brand-image-upload";
@@ -22,6 +32,8 @@ export function BusinessProfileForm({
   askOwnerName,
   initialLogoUrl,
   initialBannerUrl,
+  initialCardColor,
+  initialStampIcon,
 }: {
   initialBusinessName: string;
   initialBusinessType: BusinessType | null;
@@ -30,6 +42,9 @@ export function BusinessProfileForm({
   askOwnerName: boolean;
   initialLogoUrl: string | null;
   initialBannerUrl: string | null;
+  /** Saved from an earlier visit, or null the first time. */
+  initialCardColor: string | null;
+  initialStampIcon: StampIconId | null;
 }): JSX.Element {
   const router = useRouter();
   const [name, setName] = useState(ownerName ?? "");
@@ -37,6 +52,12 @@ export function BusinessProfileForm({
   const [businessType, setBusinessType] = useState<BusinessType | null>(initialBusinessType);
   const [logoUrl, setLogoUrl] = useState<string | null>(initialLogoUrl);
   const [bannerUrl, setBannerUrl] = useState<string | null>(initialBannerUrl);
+  const [cardColor, setCardColor] = useState<string>(initialCardColor ?? CARD_COLOR_SWATCHES[0].hex);
+  const [stampIcon, setStampIcon] = useState<StampIconId>(initialStampIcon ?? "star");
+  // Until the owner picks an icon themselves, picking a business type offers
+  // that trade's icon (scissors for a barber, a cup for a café).
+  const [iconTouched, setIconTouched] = useState(initialStampIcon !== null);
+  const isSwatch = CARD_COLOR_SWATCHES.some((c) => c.hex.toLowerCase() === cardColor.toLowerCase());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +84,8 @@ export function BusinessProfileForm({
         businessName: businessName.trim(),
         businessType,
         ...(askOwnerName ? { ownerName: name.trim() } : {}),
+        cardColor,
+        stampIcon,
       }),
     });
     if (!res.ok) {
@@ -127,6 +150,10 @@ export function BusinessProfileForm({
                 onClick={() => {
                   setBusinessType(t.id);
                   setError(null);
+                  if (!iconTouched) {
+                    const icon = CARD_TEMPLATES.find((tpl) => tpl.id === t.id)?.design.stampIcon;
+                    if (icon) setStampIcon(icon);
+                  }
                 }}
                 className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
                   on
@@ -136,6 +163,85 @@ export function BusinessProfileForm({
               >
                 {t.label}
               </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold text-brand-green">Card colour</legend>
+        <div className="flex flex-wrap items-center gap-3">
+          {CARD_COLOR_SWATCHES.map((c) => {
+            const on = c.hex.toLowerCase() === cardColor.toLowerCase();
+            return (
+              <button
+                key={c.id}
+                type="button"
+                title={c.label}
+                aria-label={c.label}
+                aria-pressed={on}
+                onClick={() => setCardColor(c.hex)}
+                className={`grid h-10 w-10 place-items-center rounded-full ring-offset-2 transition ${
+                  on ? "ring-2 ring-brand-green" : "ring-1 ring-brand-green/10 hover:ring-brand-gold"
+                }`}
+                style={{ backgroundColor: c.hex }}
+              >
+                {on ? <span className="text-sm font-bold text-white">✓</span> : null}
+              </button>
+            );
+          })}
+          {/* Any other colour: a rainbow circle over the browser's own colour
+              picker. Once used, it fills with the colour picked. */}
+          <label
+            title="Pick any colour"
+            className={`relative grid h-10 w-10 cursor-pointer place-items-center rounded-full ring-offset-2 transition ${
+              !isSwatch ? "ring-2 ring-brand-green" : "ring-1 ring-brand-green/10 hover:ring-brand-gold"
+            }`}
+            style={{
+              background: !isSwatch
+                ? cardColor
+                : "conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444)",
+            }}
+          >
+            <span className="sr-only">Pick any colour</span>
+            {!isSwatch ? (
+              <span className={`text-sm font-bold ${cardStyleDesign(cardColor, stampIcon).foregroundColor === "#FFFFFF" ? "text-white" : "text-brand-green"}`}>
+                ✓
+              </span>
+            ) : null}
+            <input
+              type="color"
+              value={cardColor}
+              onChange={(e) => setCardColor(e.target.value)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold text-brand-green">Stamp icon</legend>
+        <div className="flex flex-wrap gap-2">
+          {STAMP_ICON_IDS.map((id) => {
+            const on = stampIcon === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                title={STAMP_ICON_LABELS[id]}
+                aria-label={STAMP_ICON_LABELS[id]}
+                aria-pressed={on}
+                onClick={() => {
+                  setStampIcon(id);
+                  setIconTouched(true);
+                }}
+                className={`grid h-11 w-11 place-items-center rounded-full border transition-colors ${
+                  on
+                    ? "border-brand-green bg-brand-green"
+                    : "border-brand-green/15 bg-white hover:border-brand-gold"
+                }`}
+                dangerouslySetInnerHTML={{ __html: renderStampIcon(id, on ? "#FFFFFF" : "#14271C", 20) }}
+              />
             );
           })}
         </div>
@@ -182,6 +288,7 @@ export function BusinessProfileForm({
         businessType={businessType}
         logoUrl={logoUrl}
         bannerUrl={bannerUrl}
+        design={cardStyleDesign(cardColor, stampIcon)}
       />
     </div>
     </div>

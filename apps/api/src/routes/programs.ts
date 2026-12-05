@@ -1,3 +1,5 @@
+import { merchantCardStyle } from "../merchants/card-style.js";
+import type { CardDesign } from "@onusclub/shared";
 import { randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
@@ -88,6 +90,11 @@ programsRouter.post(
       }
       config = cfg;
     }
+
+    // Start the offer in the colour and icon picked in setup step 1, which is
+    // now the only place a new owner styles the card.
+    const style = await merchantCardStyle(ctx.merchantId);
+    if (style) (config as { design?: Partial<CardDesign> }).design = style;
 
     await pool.execute<ResultSetHeader>(
       `INSERT INTO loyalty_programs

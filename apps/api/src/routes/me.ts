@@ -3,6 +3,7 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import {
   BusinessProfileInput,
   type BusinessProfileResult,
+  cardStyleDesign,
   MerchantBrandingInput,
   MerchantPreferencesInput,
   type Merchant,
@@ -28,6 +29,7 @@ import { isPlatformAdmin } from "../admin/authorize.js";
 import { loadEmailHealth } from "../email/health.js";
 import { sendWelcomeEmail } from "../email/welcome.js";
 import { generateUniqueSlug } from "../auth/slug.js";
+import { asStampIcon, restyleAllPrograms } from "../merchants/card-style.js";
 
 export const meRouter: Router = Router();
 
@@ -52,6 +54,7 @@ interface MerchantRow extends RowDataPacket {
   crons_enabled: number;
   trial_ends_at: Date | null;
   brand_color: string | null;
+  stamp_icon: string | null;
 }
 
 /**
@@ -304,11 +307,12 @@ meRouter.get(
   async (req: Request, res: Response<MerchantBrandingResponse>) => {
     const ctx = authContext(req);
     const [rows] = await pool.execute<MerchantRow[]>(
-      "SELECT brand_color FROM merchants WHERE id = ? LIMIT 1",
+      "SELECT brand_color, stamp_icon FROM merchants WHERE id = ? LIMIT 1",
       [ctx.merchantId]
     );
     return res.json({
       brandColor: rows[0]?.brand_color ?? null,
+      stampIcon: asStampIcon(rows[0]?.stamp_icon),
       // Derived from merchant_assets.version on every read, never stored —
       // see merchants/logo.ts for the staleness bug that caused.
       logoUrl: await loadLogoUrl(ctx.merchantId),
@@ -380,11 +384,12 @@ meRouter.patch(
     }
 
     const [rows] = await pool.execute<MerchantRow[]>(
-      "SELECT brand_color FROM merchants WHERE id = ? LIMIT 1",
+      "SELECT brand_color, stamp_icon FROM merchants WHERE id = ? LIMIT 1",
       [ctx.merchantId]
     );
     return res.json({
       brandColor: rows[0]?.brand_color ?? null,
+      stampIcon: asStampIcon(rows[0]?.stamp_icon),
       logoUrl: await loadLogoUrl(ctx.merchantId),
       bannerUrl: await loadBannerUrl(ctx.merchantId),
     });
@@ -457,6 +462,16 @@ meRouter.put(
           "UPDATE staff_users SET name = ? WHERE id = ? AND merchant_id = ?",
           [ownerName, ctx.userId, ctx.merchantId]
         );
+      }
+      // The card's look, from step 1. Kept on the café (so an offer created
+      // later starts with it) and written into every existing offer's design,
+      // because step 1 is now the only place a new owner sets it.
+      if (input.cardColor && input.stampIcon) {
+        await conn.execute<ResultSetHeader>(
+          "UPDATE merchants SET brand_color = ?, stamp_icon = ? WHERE id = ?",
+          [input.cardColor, input.stampIcon, ctx.merchantId]
+        );
+        await restyleAllPrograms(conn, ctx.merchantId, cardStyleDesign(input.cardColor, input.stampIcon));
       }
       await conn.commit();
     } catch (err) {

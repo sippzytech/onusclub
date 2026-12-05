@@ -170,6 +170,51 @@ export interface CardDesign {
   rewardsLabel: string;
 }
 
+/**
+ * The five card colours offered in setup step 1, plus a free colour picker.
+ * Deep enough that white text and badges read on all of them.
+ */
+export const CARD_COLOR_SWATCHES = [
+  { id: "forest", label: "Forest green", hex: "#14271C" },
+  { id: "navy", label: "Navy", hex: "#1E3A5F" },
+  { id: "berry", label: "Berry", hex: "#7A1F3D" },
+  { id: "charcoal", label: "Charcoal", hex: "#2B2B2B" },
+  { id: "orange", label: "Orange", hex: "#E2702A" },
+] as const;
+
+/**
+ * True when white text would be hard to read on this colour, so the card
+ * should switch to dark text. Biased toward white (cards look better with it,
+ * and the café's own orange card did): dark only below 3:1 contrast with
+ * white, i.e. genuinely light colours like cream, yellow or pastels.
+ */
+export function isLightColor(hex: string): boolean {
+  const h = sanitizeColor(hex, "#14271C").slice(1);
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const ch = [0, 2, 4].map((i) => {
+    const v = parseInt(full.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  return 1.05 / (lum + 0.05) < 3;
+}
+
+/**
+ * The card design for a colour + icon picked in setup step 1. Text and badges
+ * switch to dark on a light colour so nothing turns white-on-white.
+ */
+export function cardStyleDesign(backgroundColor: string, stampIcon: StampIconId): Partial<CardDesign> {
+  const bg = sanitizeColor(backgroundColor, "#14271C");
+  const fg = isLightColor(bg) ? "#14271C" : "#FFFFFF";
+  return {
+    backgroundColor: bg,
+    foregroundColor: fg,
+    labelColor: fg,
+    stampEmptyColor: fg,
+    stampIcon,
+  };
+}
+
 export const DEFAULT_CARD_DESIGN: CardDesign = {
   backgroundColor: "#14271C",
   foregroundColor: "#FFFFFF",

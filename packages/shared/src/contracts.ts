@@ -111,6 +111,14 @@ export const BusinessProfileInput = z.object({
   businessName: z.string().trim().min(1).max(200),
   businessType: BusinessType,
   ownerName: z.string().trim().min(1).max(200).optional(),
+  // The card's look, picked in step 1. Saved as merchants.brand_color and
+  // merchants.stamp_icon, and copied into every offer's design. Optional so
+  // older clients keep working; omitted means "leave the card as it is".
+  cardColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "use a hex colour like #14271C")
+    .optional(),
+  stampIcon: z.enum(STAMP_ICON_IDS).optional(),
 });
 export type BusinessProfileInput = z.infer<typeof BusinessProfileInput>;
 
@@ -1214,6 +1222,9 @@ export type MerchantBrandingInput = z.infer<typeof MerchantBrandingInput>;
 
 export const MerchantBranding = z.object({
   brandColor: z.string().nullable(),
+  // Picked in setup step 1, or null if it never was (brandColor is then the
+  // old '#000000' default, not a choice).
+  stampIcon: z.enum(STAMP_ICON_IDS).nullable(),
   // Public URL of the stored logo, cache-busted by content hash, or null when
   // the merchant has not uploaded one and passes fall back to the OnUsClub badge.
   logoUrl: z.string().nullable(),
