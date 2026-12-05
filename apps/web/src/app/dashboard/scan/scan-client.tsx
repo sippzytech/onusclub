@@ -54,7 +54,7 @@ interface PointsCardScan {
   eligibleToRedeem: boolean;
 }
 
-export function ScanClient(): JSX.Element {
+export function ScanClient({ autoStart = false }: { autoStart?: boolean } = {}): JSX.Element {
   const containerId = "onusclub-qr-reader";
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastSubmittedAt = useRef<number>(0);
@@ -68,6 +68,18 @@ export function ScanClient(): JSX.Element {
   const [saleAmount, setSaleAmount] = useState<string>("");
   const [saleState, setSaleState] = useState<SaleState>("idle");
   const [saleErr, setSaleErr] = useState<string | null>(null);
+
+  // Arriving from the Overview's "Open camera" button: start straight away,
+  // so staff do not press a second button. Once per mount (a ref, because
+  // React runs effects twice in development).
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    void start();
+    // start() is stable for this purpose; it reads refs, not props.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   useEffect(() => {
     return () => {

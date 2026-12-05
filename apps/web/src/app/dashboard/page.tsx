@@ -18,6 +18,7 @@ import { DashboardShell } from "./dashboard-shell";
 import { EmailHealthBanner } from "./email-health-banner";
 import { OnboardingChecklist } from "./onboarding-checklist";
 import { OverviewBoard, type OverviewData } from "./overview-board";
+import { OverviewActions } from "./overview-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +121,7 @@ export default async function DashboardPage({
     apiFetch<MerchantBranding>("/v1/me/branding", { jwt }).catch(() => null),
   ]);
 
+  const webBase = process.env.NEXT_PUBLIC_WEB_BASE?.replace(/\/$/, "") ?? "http://localhost:3001";
   const currency = detail?.currencyCode ?? overview?.currencyCode ?? "EUR";
   const money = (cents: number): string => centsToEuroString(cents, currency);
 
@@ -222,6 +224,14 @@ export default async function DashboardPage({
       <div className="space-y-4">
         <EmailHealthBanner health={emailHealth} />
 
+        {/* What staff do all day at the counter, first. */}
+        <OverviewActions
+          publicUrl={publicSlug ? `${webBase}/m/${publicSlug}` : null}
+          businessName={merchant.businessName}
+          logoUrl={branding?.logoUrl ?? null}
+          todayVisits={detail ? (detail.series[detail.series.length - 1]?.visits ?? 0) : null}
+        />
+
         {/* First, above the numbers: a café with nothing set up needs the
             next step, not empty charts. */}
         <OnboardingChecklist
@@ -234,8 +244,7 @@ export default async function DashboardPage({
             hasCustomer: customers.length > 0,
             hasScan: totalStamps > 0,
             publicSlug,
-            webBase:
-              process.env.NEXT_PUBLIC_WEB_BASE?.replace(/\/$/, "") ?? "http://localhost:3001",
+            webBase,
           }}
         />
 

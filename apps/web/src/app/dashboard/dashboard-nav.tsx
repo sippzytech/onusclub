@@ -23,9 +23,10 @@ interface Item {
   label: string;
 }
 
+// "Scan" is not here on purpose: it is the big button at the top of the
+// Overview, one tap from the first screen, and the scan page links back.
 const MAIN: Item[] = [
   { href: "/dashboard", label: "Overview" },
-  { href: "/dashboard/scan", label: "Scan" },
   { href: "/dashboard/customers", label: "Customers" },
   { href: "/dashboard/messages", label: "Campaigns" },
   { href: "/dashboard/card-builder", label: "Card" },

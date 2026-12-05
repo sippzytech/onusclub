@@ -80,6 +80,21 @@ input[type="number"] {
 @keyframes ov-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .ov-blink { animation: ov-blink 1.4s ease-in-out infinite; }
 
+/* The scan tile's viewfinder: a gold line sweeping down and back. */
+@keyframes ov-scanline {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50%      { transform: translateY(calc(var(--ov-scan, 100px))); opacity: 1; }
+}
+.ov-scanline { --ov-scan: 72px; animation: ov-scanline 2.6s ease-in-out infinite; }
+@media (min-width: 640px) { .ov-scanline { --ov-scan: 120px; } }
+
+/* Rings rippling out from the full-screen join QR. */
+@keyframes ov-ripple {
+  from { transform: scale(1); opacity: 0.7; }
+  to   { transform: scale(1.18); opacity: 0; }
+}
+.ov-ripple { animation: ov-ripple 2.4s ease-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .ov-rise, .ov-fade, .ov-draw, .ov-grow, .ov-ring, .ov-pop, .ov-blink { animation: none; }
+  .ov-rise, .ov-fade, .ov-draw, .ov-grow, .ov-ring, .ov-pop, .ov-blink, .ov-scanline, .ov-ripple { animation: none; }
 }
