@@ -25,7 +25,12 @@ export function CustomerImportExport({ programs }: Props): JSX.Element {
 
   const [csv, setCsv] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
-  const [programId, setProgramId] = useState<string>("");
+  // Every imported customer gets a card by default: a customer with no card
+  // has no way to collect anything. "Don't create cards" stays available.
+  const [programId, setProgramId] = useState<string>(programs[0]?.id ?? "");
+  // Emailing them is a separate, explicit choice. Off by default: people on
+  // an old spreadsheet may not expect mail from the café.
+  const [sendInvites, setSendInvites] = useState(false);
   const [preview, setPreview] = useState<CustomerImportResult | null>(null);
   const [done, setDone] = useState<CustomerImportResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,7 +66,7 @@ export function CustomerImportExport({ programs }: Props): JSX.Element {
         body: JSON.stringify({
           csv: text,
           dryRun,
-          ...(programId ? { programId } : {}),
+          ...(programId ? { programId, sendInvites } : {}),
         }),
       });
       const data = (await res.json()) as { result?: CustomerImportResult; error?: string };
@@ -123,11 +128,46 @@ export function CustomerImportExport({ programs }: Props): JSX.Element {
               </option>
             ))}
           </select>
-          <span className="block text-xs text-brand-olive mt-1">
-            No emails are sent — tell them in person, or send invites later.
-          </span>
         </label>
       )}
+
+      {programs.length > 0 && programId ? (
+        <fieldset className="space-y-2 text-sm">
+          <legend className="text-brand-olive">How do they get their card?</legend>
+          <label className="flex items-start gap-2.5">
+            <input
+              type="radio"
+              name="invite"
+              checked={!sendInvites}
+              onChange={() => setSendInvites(false)}
+              className="mt-1"
+            />
+            <span className="text-brand-green">
+              Don’t email them
+              <span className="block text-xs text-brand-olive">
+                They get it next time they’re in: use “Send card” on their row to show them a QR.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2.5">
+            <input
+              type="radio"
+              name="invite"
+              checked={sendInvites}
+              onChange={() => setSendInvites(true)}
+              className="mt-1"
+            />
+            <span className="text-brand-green">
+              Email everyone their card
+              <span className="block text-xs text-brand-olive">
+                Only if they agreed to hear from you. About 100 emails can go out a day, so
+                for a big list some may not arrive; use “Send card” for anyone who says they
+                didn’t get it.
+              </span>
+            </span>
+          </label>
+        </fieldset>
+      ) : null}
 
       <input
         ref={fileRef}
@@ -211,6 +251,8 @@ export function CustomerImportExport({ programs }: Props): JSX.Element {
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           Added {done.created} customer{done.created === 1 ? "" : "s"}
           {done.enrolled > 0 && `, and gave ${done.enrolled} a card`}.
+          {(done.invitesQueued ?? 0) > 0 &&
+            ` Their cards are being emailed to ${done.invitesQueued} of them now.`}
           {done.duplicates > 0 && ` ${done.duplicates} were already on your list.`}
         </div>
       )}

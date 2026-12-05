@@ -4,8 +4,9 @@ import { DateOfBirthInput } from "@/components/date-of-birth-input";
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import type { Customer } from "@onusclub/shared";
 
-export function AddCustomerForm({ onAdded }: { onAdded?: () => void } = {}): JSX.Element {
+export function AddCustomerForm({ onAdded }: { onAdded?: (customer: Customer) => void } = {}): JSX.Element {
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -35,15 +36,16 @@ export function AddCustomerForm({ onAdded }: { onAdded?: () => void } = {}): JSX
     setPending(false);
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(body.error ?? "could not add customer");
+      setError(body.error ?? "We couldn’t add this customer. Please try again.");
       return;
     }
+    const { customer } = (await res.json()) as { customer: Customer };
     setName("");
     setPhone("");
     setEmail("");
     setBirthday("");
     router.refresh();
-    onAdded?.();
+    onAdded?.(customer);
   }
 
   const inputClass =

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { Card, Customer } from "@onusclub/shared";
 import { AddCustomerForm } from "./add-customer-form";
 import { CustomerImportExport } from "./import-export";
+import { SendCardPanel } from "./send-card-panel";
 
 /**
  * The Customers page, rebuilt to be read at a glance.
@@ -129,6 +130,15 @@ export function CustomersBoard({ customers, cards, programs }: {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<"add" | "import" | null>(null);
+  // The "give them their card" panel, after adding someone or from a row.
+  const [cardFor, setCardFor] = useState<{
+    cardId: string;
+    qrToken: string;
+    name: string;
+    email: string | null;
+    justAdded: boolean;
+  } | null>(null);
+  const [cardError, setCardError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const rows: Row[] = useMemo(() => {
@@ -210,10 +220,49 @@ export function CustomersBoard({ customers, cards, programs }: {
     };
   }, [menuFor]);
 
+  /**
+   * Show a customer their card's QR. A customer without a card (added by
+   * hand before this existed, or imported with "Don't create cards") gets
+   * one on the café's offer first. The email is not sent automatically: the
+   * panel offers it.
+   */
+  async function openCard(customer: Customer, card: Card | null, justAdded: boolean): Promise<void> {
+    setMenuFor(null);
+    setCardError(null);
+    setPanel("add");
+    if (card) {
+      setCardFor({ cardId: card.id, qrToken: card.qrToken, name: customer.name ?? "Customer", email: customer.email, justAdded });
+      return;
+    }
+    const programId = programs[0]?.id;
+    if (!programId) {
+      setCardError("Create an offer first, then you can give customers a card.");
+      return;
+    }
+    const res = await fetch("/api/cards", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ customerId: customer.id, programId, sendInvite: false }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { card?: Card; error?: string };
+    if (!res.ok || !body.card) {
+      setCardError("We couldn’t create a card for them. Please try again.");
+      return;
+    }
+    router.refresh();
+    setCardFor({ cardId: body.card.id, qrToken: body.card.qrToken, name: customer.name ?? "Customer", email: customer.email, justAdded });
+  }
+
+  function closePanel(): void {
+    setPanel(null);
+    setCardFor(null);
+    setCardError(null);
+  }
+
   useEffect(() => {
     if (!panel) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setPanel(null);
+      if (e.key === "Escape") closePanel();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -443,6 +492,14 @@ export function CustomersBoard({ customers, cards, programs }: {
                         role="menu"
                         className="absolute right-2 top-[calc(100%+4px)] z-20 w-48 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-brand-green/10"
                       >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => void openCard(c, r.card, false)}
+                          className="block w-full rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-brand-green hover:bg-brand-cream/60"
+                        >
+                          Send card
+                        </button>
                         {href ? (
                           <Link href={href} role="menuitem" className="block rounded-xl px-3 py-2 text-[13px] text-brand-green hover:bg-brand-cream/60">
                             Open card
@@ -494,28 +551,45 @@ export function CustomersBoard({ customers, cards, programs }: {
         <div
           className="fixed inset-0 z-50 bg-black/40"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setPanel(null);
+            if (e.target === e.currentTarget) closePanel();
           }}
         >
           {panel === "add" ? (
-            <div role="dialog" aria-modal="true" aria-label="Add a customer" className="absolute inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[20px] font-extrabold tracking-tight text-brand-green">Add a customer</h2>
-                <button type="button" onClick={() => setPanel(null)} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-brand-olive hover:bg-brand-cream">
+            <div role="dialog" aria-modal="true" aria-label={cardFor ? "Give them their card" : "Add a customer"} className="absolute inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
+              <div className="flex justify-end">
+                <button type="button" onClick={closePanel} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-brand-olive hover:bg-brand-cream">
                   ✕
                 </button>
               </div>
-              <p className="mt-1 text-[13px] text-brand-olive">
-                For someone at the counter who would rather not scan. They can also join with your QR.
-              </p>
-              <div className="mt-5">
-                <AddCustomerForm onAdded={() => setPanel(null)} />
-              </div>
+              {cardFor ? (
+                <SendCardPanel
+                  cardId={cardFor.cardId}
+                  qrToken={cardFor.qrToken}
+                  customerName={cardFor.name}
+                  email={cardFor.email}
+                  justAdded={cardFor.justAdded}
+                  onDone={closePanel}
+                />
+              ) : cardError ? (
+                <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800">
+                  {cardError}
+                </p>
+              ) : (
+                <>
+                  <h2 className="-mt-6 text-[20px] font-extrabold tracking-tight text-brand-green">Add a customer</h2>
+                  <p className="mt-1 text-[13px] text-brand-olive">
+                    For someone at the counter who would rather not scan your QR. Next, they get their card.
+                  </p>
+                  <div className="mt-5">
+                    <AddCustomerForm onAdded={(customer) => void openCard(customer, null, true)} />
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div role="dialog" aria-modal="true" aria-label="Import and export" className="absolute left-1/2 top-1/2 max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[28px] bg-white shadow-2xl">
               <div className="flex justify-end px-4 pt-4">
-                <button type="button" onClick={() => setPanel(null)} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-brand-olive hover:bg-brand-cream">
+                <button type="button" onClick={closePanel} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-brand-olive hover:bg-brand-cream">
                   ✕
                 </button>
               </div>

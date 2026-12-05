@@ -8,6 +8,7 @@ import { ApiError } from "../errors.js";
 import { buildSaveJwt, saveUrl } from "../wallet/loyalty.js";
 import { objectOnCurrentIssuer } from "../wallet/state.js";
 import { walletEnabled } from "../wallet/client.js";
+import { syncCardToWallet } from "../cards/operations.js";
 import { sendEmail } from "../email/client.js";
 import { walletInviteEmail } from "../email/templates.js";
 
@@ -102,9 +103,20 @@ walletRouter.post(
       return res.status(400).json({ ok: false, reason: "no email on file for this customer" });
     }
     if (!objectOnCurrentIssuer(row.google_wallet_object_id)) {
-      return res
-        .status(400)
-        .json({ ok: false, reason: "wallet object not yet created; retry shortly" });
+      // Cards created by a CSV import never got a Google Wallet object (the
+      // import writes rows only), so "Send card" on them used to fail here
+      // forever. Create it now, with no notification: nobody holds this pass
+      // yet. Then re-read, because the sync writes the id.
+      await syncCardToWallet(id, ctx.merchantId, "signup", false);
+      const [again] = await pool.execute<InviteRow[]>(
+        "SELECT google_wallet_object_id FROM loyalty_cards WHERE id = ? AND merchant_id = ? LIMIT 1",
+        [id, ctx.merchantId]
+      );
+      if (!objectOnCurrentIssuer(again[0]?.google_wallet_object_id ?? null)) {
+        return res
+          .status(400)
+          .json({ ok: false, reason: "wallet object not yet created; retry shortly" });
+      }
     }
     const token = await buildSaveJwt(id);
     if (!token) {

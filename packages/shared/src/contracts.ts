@@ -376,8 +376,14 @@ export type Customer = z.infer<typeof Customer>;
 export const CardCreateInput = z.object({
   customerId: z.string().min(1),
   programId: z.string().min(1),
+  // Email the customer their card (wallet save links) when they have an
+  // email address. Defaults to true, as before. The Customers page's "Add
+  // customer" sends false: it shows the card's QR at the counter first and
+  // offers the email as a choice.
+  sendInvite: z.boolean().optional(),
 });
 export type CardCreateInput = z.infer<typeof CardCreateInput>;
+
 
 export const Card = z.object({
   id: z.string(),
@@ -1094,10 +1100,14 @@ export const CustomerImportInput = z.object({
   // Preview without writing. A café importing its only customer list should
   // be able to see what will happen before it happens.
   dryRun: z.boolean().optional().default(false),
-  // Optionally enrol every imported customer on this program. Deliberately
-  // does NOT send invite emails: importing 200 customers would hit Resend's
-  // 100/day cap and silently deliver half.
+  // Optionally enrol every imported customer on this program.
   programId: z.string().uuid().optional(),
+  // Also email each new card to its customer. Off by default, and an
+  // explicit choice in the UI: people on an old spreadsheet may not expect
+  // mail from the café, and Resend's plan caps sending at 100 a day, so a
+  // large import can deliver only part. Sent in the background after the
+  // import commits; every send is recorded in email_deliveries.
+  sendInvites: z.boolean().optional().default(false),
 });
 export type CustomerImportInput = z.infer<typeof CustomerImportInput>;
 
@@ -1120,6 +1130,8 @@ export const CustomerImportResult = z.object({
   // Matched an existing customer by email or phone and were left alone.
   duplicates: z.number().int().nonnegative(),
   skipped: z.array(CustomerImportRowError),
+  // Cards queued to be emailed to their customers (sendInvites), 0 otherwise.
+  invitesQueued: z.number().int().nonnegative().optional(),
 });
 export type CustomerImportResult = z.infer<typeof CustomerImportResult>;
 

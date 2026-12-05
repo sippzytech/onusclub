@@ -16,6 +16,9 @@ import { ApiError } from "../errors.js";
 import { normaliseDate, parseCsv, pickField, toCsv } from "../customers/csv.js";
 import { recordBlock } from "../customers/blocks.js";
 import { writeAuditLog, writeAuditLogPooled } from "../admin/audit.js";
+import { logger } from "../logger.js";
+import { syncCardToWallet } from "../cards/operations.js";
+import { sendWalletInviteEmail } from "./cards.js";
 
 export const customersRouter: Router = Router();
 
@@ -283,6 +286,7 @@ customersRouter.post(
     const conn = await pool.getConnection();
     let created = 0;
     let enrolled = 0;
+    const newCardIds: string[] = [];
     try {
       await conn.beginTransaction();
       for (const c of toCreate) {
@@ -309,7 +313,10 @@ customersRouter.post(
               WHERE p.id = ? AND p.merchant_id = ?`,
             [cardId, ctx.merchantId, id, qrToken, input.programId, ctx.merchantId]
           );
-          if (ins.affectedRows > 0) enrolled += 1;
+          if (ins.affectedRows > 0) {
+            enrolled += 1;
+            newCardIds.push(cardId);
+          }
         }
       }
       await conn.commit();
@@ -320,6 +327,28 @@ customersRouter.post(
       conn.release();
     }
 
+    // Email each new card to its customer, only when asked. In the
+    // background, one at a time, after the response: a few hundred Google
+    // Wallet calls would outlast the request, and the owner gets nothing from
+    // waiting. Each send lands in email_deliveries (see sendEmail), which is
+    // where a failure shows up. The Google object is created first, without
+    // a notification, because the invite refuses a link that resolves to
+    // nothing.
+    const invitesQueued = input.sendInvites ? newCardIds.length : 0;
+    if (invitesQueued > 0) {
+      const merchantId = ctx.merchantId;
+      void (async () => {
+        for (const cardId of newCardIds) {
+          try {
+            await syncCardToWallet(cardId, merchantId, "signup", false);
+            await sendWalletInviteEmail(cardId, merchantId);
+          } catch (err) {
+            logger.error({ err, cardId }, "import: card invite failed");
+          }
+        }
+      })();
+    }
+
     return res.status(201).json({
       dryRun: false,
       delimiter: parsed.delimiter,
@@ -328,6 +357,7 @@ customersRouter.post(
       enrolled,
       duplicates,
       skipped,
+      invitesQueued,
     });
   }
 );
