@@ -5,8 +5,10 @@
 -- program's own design (loyalty_programs.config_json.design) cannot exist
 -- yet. When the offer is created it copies colour + icon into its design.
 --
--- Values are STAMP_ICON_IDS from packages/shared/src/card-art.ts, validated in
--- the api, not by an ENUM: a new icon should never need a table rebuild.
+-- Values are STAMP_CHOICES from packages/shared/src/card-art.ts: an icon id,
+-- or 'custom' for the café's uploaded stamp image (merchant_assets kind
+-- 'stamp'). Validated in the api, not by an ENUM: a new icon should never
+-- need a table rebuild.
 --
 -- Nullable, no default. NULL means "never chosen in step 1", and is how the
 -- api tells a café that picked a colour apart from the old brand_color

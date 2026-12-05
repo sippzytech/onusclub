@@ -11,6 +11,7 @@ import {
   cardStyleDesign,
   renderStampIcon,
   type BusinessType,
+  type StampChoice,
   type StampIconId,
 } from "@onusclub/shared";
 import { inputClass as authInputClass, primaryButtonClass } from "@/components/auth/auth-ui";
@@ -34,6 +35,7 @@ export function BusinessProfileForm({
   initialBannerUrl,
   initialCardColor,
   initialStampIcon,
+  initialStampImageUrl,
 }: {
   initialBusinessName: string;
   initialBusinessType: BusinessType | null;
@@ -44,7 +46,9 @@ export function BusinessProfileForm({
   initialBannerUrl: string | null;
   /** Saved from an earlier visit, or null the first time. */
   initialCardColor: string | null;
-  initialStampIcon: StampIconId | null;
+  initialStampIcon: StampChoice | null;
+  /** The café's uploaded stamp image, if any. */
+  initialStampImageUrl: string | null;
 }): JSX.Element {
   const router = useRouter();
   const [name, setName] = useState(ownerName ?? "");
@@ -53,7 +57,17 @@ export function BusinessProfileForm({
   const [logoUrl, setLogoUrl] = useState<string | null>(initialLogoUrl);
   const [bannerUrl, setBannerUrl] = useState<string | null>(initialBannerUrl);
   const [cardColor, setCardColor] = useState<string>(initialCardColor ?? CARD_COLOR_SWATCHES[0].hex);
-  const [stampIcon, setStampIcon] = useState<StampIconId>(initialStampIcon ?? "star");
+  // The icon shown when "Choose an icon" is on. Kept while the owner tries the
+  // upload option, so switching back does not lose their pick.
+  const [stampIcon, setStampIcon] = useState<StampIconId>(
+    initialStampIcon && initialStampIcon !== "custom" ? initialStampIcon : "star"
+  );
+  const [stampMode, setStampMode] = useState<"icon" | "upload">(
+    initialStampIcon === "custom" ? "upload" : "icon"
+  );
+  const [stampImageUrl, setStampImageUrl] = useState<string | null>(initialStampImageUrl);
+  // What gets saved and drawn: the uploaded image only once there is one.
+  const stampChoice: StampChoice = stampMode === "upload" && stampImageUrl ? "custom" : stampIcon;
   // Until the owner picks an icon themselves, picking a business type offers
   // that trade's icon (scissors for a barber, a cup for a café).
   const [iconTouched, setIconTouched] = useState(initialStampIcon !== null);
@@ -76,6 +90,10 @@ export function BusinessProfileForm({
       setError("Please pick the type of business.");
       return;
     }
+    if (stampMode === "upload" && !stampImageUrl) {
+      setError("Please upload your stamp image, or choose an icon instead.");
+      return;
+    }
     setPending(true);
     const res = await fetch("/api/me/business", {
       method: "PUT",
@@ -85,7 +103,7 @@ export function BusinessProfileForm({
         businessType,
         ...(askOwnerName ? { ownerName: name.trim() } : {}),
         cardColor,
-        stampIcon,
+        stampIcon: stampChoice,
       }),
     });
     if (!res.ok) {
@@ -205,7 +223,7 @@ export function BusinessProfileForm({
           >
             <span className="sr-only">Pick any colour</span>
             {!isSwatch ? (
-              <span className={`text-sm font-bold ${cardStyleDesign(cardColor, stampIcon).foregroundColor === "#FFFFFF" ? "text-white" : "text-brand-green"}`}>
+              <span className={`text-sm font-bold ${cardStyleDesign(cardColor, stampChoice).foregroundColor === "#FFFFFF" ? "text-white" : "text-brand-green"}`}>
                 ✓
               </span>
             ) : null}
@@ -220,7 +238,40 @@ export function BusinessProfileForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-brand-green">Stamp icon</legend>
+        <legend className="mb-2 text-sm font-semibold text-brand-green">Stamp</legend>
+        <div role="radiogroup" aria-label="Stamp" className="mb-3 inline-flex rounded-full bg-brand-cream p-1">
+          {(
+            [
+              ["icon", "Choose an icon"],
+              ["upload", "Upload your own"],
+            ] as const
+          ).map(([mode, text]) => (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={stampMode === mode}
+              onClick={() => {
+                setStampMode(mode);
+                setError(null);
+              }}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                stampMode === mode ? "bg-brand-green text-white" : "text-brand-olive hover:text-brand-green"
+              }`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        {stampMode === "upload" ? (
+          <BrandImageUpload
+            kind="stamp"
+            label=""
+            hint="A square PNG with a see-through background works best, like your logo mark or a coffee bean. Stamps still to collect show it faded."
+            initialUrl={stampImageUrl}
+            onChange={setStampImageUrl}
+          />
+        ) : (
         <div className="flex flex-wrap gap-2">
           {STAMP_ICON_IDS.map((id) => {
             const on = stampIcon === id;
@@ -245,6 +296,7 @@ export function BusinessProfileForm({
             );
           })}
         </div>
+        )}
       </fieldset>
 
       <div className="grid gap-4">
@@ -288,7 +340,8 @@ export function BusinessProfileForm({
         businessType={businessType}
         logoUrl={logoUrl}
         bannerUrl={bannerUrl}
-        design={cardStyleDesign(cardColor, stampIcon)}
+        design={{ ...cardStyleDesign(cardColor, stampChoice), stampIcon }}
+        stampImageUrl={stampImageUrl}
       />
     </div>
     </div>

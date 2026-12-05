@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STAMP_ICON_IDS } from "./card-art.js";
+import { STAMP_CHOICES, STAMP_ICON_IDS } from "./card-art.js";
 
 // ---------- Auth ----------
 
@@ -118,7 +118,8 @@ export const BusinessProfileInput = z.object({
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, "use a hex colour like #14271C")
     .optional(),
-  stampIcon: z.enum(STAMP_ICON_IDS).optional(),
+  // An icon id, or "custom" for the uploaded stamp image.
+  stampIcon: z.enum(STAMP_CHOICES).optional(),
 });
 export type BusinessProfileInput = z.infer<typeof BusinessProfileInput>;
 
@@ -640,6 +641,7 @@ export const CardDesignInput = z.object({
   stampFilledColor: HEX_COLOR.optional(),
   stampEmptyColor: HEX_COLOR.optional(),
   badgeStyle: z.enum(["filled", "outline", "bare"]).optional(),
+  stampImage: z.boolean().optional(),
   pattern: z.enum(["icon-tile"]).nullable().optional(),
   patternOpacity: z.number().min(0).max(1).optional(),
   titleText: z.string().max(60).optional(),
@@ -676,6 +678,8 @@ export const PublicCardView = z.object({
   // the merchant has not customised the card — the renderer falls back to
   // DEFAULT_CARD_DESIGN plus the merchant brand colour.
   design: CardDesignInput.nullable().optional(),
+  /** The café's own stamp image; drawn only when design.stampImage is true. */
+  stampImageUrl: z.string().nullable().optional(),
   /**
    * Where to send a customer who wants to leave a Google review, or null.
    *
@@ -1209,6 +1213,9 @@ export const MerchantBrandingInput = z.object({
   // The banner photo drawn behind the stamps on the wallet strip. Same
   // transport and limits as the logo; omit to keep it, null to remove it.
   bannerBase64: z.string().max(3_000_000).nullable().optional(),
+  // The café's own stamp image, drawn inside each badge when chosen in step
+  // 1. Same transport and limits as the logo.
+  stampImageBase64: z.string().max(3_000_000).nullable().optional(),
   // Hex, validated here and again at render because it reaches a
   // customer-facing SVG. Sits below any saved card design in the precedence
   // chain — see pass-builder.ts.
@@ -1224,7 +1231,9 @@ export const MerchantBranding = z.object({
   brandColor: z.string().nullable(),
   // Picked in setup step 1, or null if it never was (brandColor is then the
   // old '#000000' default, not a choice).
-  stampIcon: z.enum(STAMP_ICON_IDS).nullable(),
+  stampIcon: z.enum(STAMP_CHOICES).nullable(),
+  // Public URL of the café's own stamp image, or null when none is uploaded.
+  stampImageUrl: z.string().nullable(),
   // Public URL of the stored logo, cache-busted by content hash, or null when
   // the merchant has not uploaded one and passes fall back to the OnUsClub badge.
   logoUrl: z.string().nullable(),

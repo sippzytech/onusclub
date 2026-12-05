@@ -145,6 +145,7 @@ export default async function CardBuilderPage(): Promise<JSX.Element> {
                           initialDesign={cfg?.design ?? {}}
                           logoUrl={branding?.logoUrl ?? null}
                           bannerUrl={branding?.bannerUrl ?? null}
+                          stampImageUrl={branding?.stampImageUrl ?? null}
                         />
                       </div>
                     </li>

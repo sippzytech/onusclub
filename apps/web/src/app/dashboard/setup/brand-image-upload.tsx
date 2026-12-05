@@ -15,7 +15,7 @@ export function BrandImageUpload({
   initialUrl,
   onChange,
 }: {
-  kind: "logo" | "banner";
+  kind: "logo" | "banner" | "stamp";
   label: string;
   hint: string;
   initialUrl: string | null;
@@ -26,7 +26,7 @@ export function BrandImageUpload({
   const [url, setUrl] = useState<string | null>(initialUrl);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const field = kind === "logo" ? "logoBase64" : "bannerBase64";
+  const field = kind === "logo" ? "logoBase64" : kind === "banner" ? "bannerBase64" : "stampImageBase64";
 
   async function save(base64: string | null, preview: string | null): Promise<void> {
     setPending(true);
@@ -63,9 +63,11 @@ export function BrandImageUpload({
 
   return (
     <div>
-      <span className="mb-1.5 block text-sm font-semibold text-brand-green">
-        {label} <span className="font-normal text-brand-olive">(optional)</span>
-      </span>
+      {label ? (
+        <span className="mb-1.5 block text-sm font-semibold text-brand-green">
+          {label} <span className="font-normal text-brand-olive">(optional)</span>
+        </span>
+      ) : null}
       <div className="flex items-center gap-4 rounded-xl border border-dashed border-brand-green/20 bg-brand-cream/40 p-3">
         <div
           className={`grid shrink-0 place-items-center overflow-hidden bg-white ring-1 ring-brand-green/10 ${
@@ -76,7 +78,7 @@ export function BrandImageUpload({
             // eslint-disable-next-line @next/next/no-img-element -- data: URI or the api's public URL.
             <img src={url} alt="" className={`h-full w-full ${wide ? "object-cover" : "object-contain p-1"}`} />
           ) : (
-            <span className="text-[11px] text-brand-olive">{wide ? "No banner" : "No logo"}</span>
+            <span className="text-[11px] text-brand-olive">{wide ? "No banner" : kind === "stamp" ? "No image" : "No logo"}</span>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -126,9 +128,10 @@ export function BrandImageUpload({
  * is already small enough is still re-encoded, which also strips metadata
  * such as GPS location from phone photos.
  */
-async function shrink(file: File, kind: "logo" | "banner"): Promise<string> {
+async function shrink(file: File, kind: "logo" | "banner" | "stamp"): Promise<string> {
   const bitmap = await createImageBitmap(file);
-  const max = kind === "banner" ? 1600 : 1024;
+  // A stamp is drawn at most ~140 px on a phone, so 512 is plenty.
+  const max = kind === "banner" ? 1600 : kind === "stamp" ? 512 : 1024;
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);

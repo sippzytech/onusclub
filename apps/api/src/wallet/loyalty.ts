@@ -21,7 +21,7 @@ import {
   type MessageContext,
   type ProgramForWallet,
 } from "./state.js";
-import { loadBannerArt, loadBannerArtForProgram } from "../merchants/banner.js";
+import { loadCardArt, loadCardArtForProgram } from "../merchants/banner.js";
 
 /**
  * The subset of a LoyaltyClass that `buildLoyaltyClass` actually owns.
@@ -186,7 +186,7 @@ export async function createLoyaltyObject(
   const create = await walletRequest({
     method: "POST",
     path: "/loyaltyObject",
-    body: buildLoyaltyObject(merchant, program, card, await loadBannerArt(merchant.id)),
+    body: buildLoyaltyObject(merchant, program, card, await loadCardArt(merchant.id)),
   });
   if (!create || (create.status >= 300 && create.status !== 409)) {
     logger.error(
@@ -240,7 +240,7 @@ export async function patchLoyaltyObject(
   const res = await walletRequest({
     method: "PATCH",
     path: `/loyaltyObject/${id}`,
-    body: buildLoyaltyObjectPatch(program, card, await loadBannerArtForProgram(program.id)),
+    body: buildLoyaltyObjectPatch(program, card, await loadCardArtForProgram(program.id)),
   });
   if (!res || res.status >= 300) {
     logger.error(

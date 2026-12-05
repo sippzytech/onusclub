@@ -32,7 +32,7 @@ import { ApiError } from "../errors.js";
 import { syncCardToWallet } from "../cards/operations.js";
 import { buildSaveJwt, saveUrl } from "../wallet/loyalty.js";
 import { buildHeroPng } from "../card-art/raster.js";
-import { loadBannerArt } from "../merchants/banner.js";
+import { loadCardArt, loadStampImageUrl } from "../merchants/banner.js";
 import { objectOnCurrentIssuer } from "../wallet/state.js";
 import { loadMerchantLocations } from "../merchants/locations.js";
 import { publicEnrolLimiter } from "../http/rate-limit.js";
@@ -343,6 +343,7 @@ interface CardViewRow extends RowDataPacket {
   google_place_id: string | null;
   google_reviews_enabled: number;
   last_redeemed_at: Date | null;
+  merchant_id: string;
 }
 
 publicRouter.get(
@@ -354,7 +355,7 @@ publicRouter.get(
     }
     const [rows] = await pool.execute<CardViewRow[]>(
       `SELECT c.id AS card_id, c.qr_token, c.card_state,
-              c.google_wallet_object_id, c.status,
+              c.google_wallet_object_id, c.status, c.merchant_id,
               m.business_name, m.brand_color,
               m.google_place_id, m.google_reviews_enabled,
               cu.name AS customer_name,
@@ -431,6 +432,8 @@ publicRouter.get(
       // a malformed design must not break a customer's card page, so an
       // invalid blob degrades to null and the renderer uses its defaults.
       design: CardDesignInput.safeParse(cfgRaw.design ?? {}).data ?? null,
+      // The café's own stamp image, drawn only if the design says so.
+      stampImageUrl: await loadStampImageUrl(row.merchant_id),
       // The api decides whether the review prompt shows, not the page. Three
       // conditions, all required: the café switched it on, the stored link
       // still passes the host allow-list, and this customer redeemed
@@ -552,20 +555,24 @@ interface BannerRow extends RowDataPacket {
   bytes: Buffer;
 }
 
-publicRouter.get("/m/:merchantId/banner", async (req: Request, res: Response) => {
-  const merchantId = req.params.merchantId;
-  if (!/^[0-9a-f-]{36}$/i.test(merchantId)) throw ApiError.notFound("not found");
+// GET /v1/public/m/:merchantId/stamp — the café's own stamp image, the same
+// way. Kinds are fixed in the route path, never taken from the request.
+for (const kind of ["banner", "stamp"] as const) {
+  publicRouter.get(`/m/:merchantId/${kind}`, async (req: Request, res: Response) => {
+    const merchantId = req.params.merchantId;
+    if (!/^[0-9a-f-]{36}$/i.test(merchantId)) throw ApiError.notFound("not found");
 
-  const [rows] = await pool.execute<BannerRow[]>(
-    "SELECT content_type, bytes FROM merchant_assets WHERE merchant_id = ? AND kind = 'banner' LIMIT 1",
-    [merchantId]
-  );
-  if (rows.length === 0) throw ApiError.notFound("not found");
+    const [rows] = await pool.execute<BannerRow[]>(
+      "SELECT content_type, bytes FROM merchant_assets WHERE merchant_id = ? AND kind = ? LIMIT 1",
+      [merchantId, kind]
+    );
+    if (rows.length === 0) throw ApiError.notFound("not found");
 
-  res.setHeader("Content-Type", rows[0].content_type);
-  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-  return res.send(rows[0].bytes);
-});
+    res.setHeader("Content-Type", rows[0].content_type);
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.send(rows[0].bytes);
+  });
+}
 
 // GET /v1/public/c/:qrToken/hero.png — the stamp grid as a PNG, for Google
 // Wallet's heroImage.
@@ -618,7 +625,7 @@ publicRouter.get("/c/:qrToken/hero.png", async (req: Request, res: Response) => 
   if (total <= 0 || total > 30) throw ApiError.notFound("no artwork for this card");
 
   const design = parseJson<Partial<CardDesign> | null>(row.design);
-  const png = buildHeroPng(design, current, total, await loadBannerArt(row.merchant_id));
+  const png = buildHeroPng(design, current, total, await loadCardArt(row.merchant_id));
   if (!png) throw ApiError.notFound("artwork unavailable");
 
   res.setHeader("Content-Type", "image/png");

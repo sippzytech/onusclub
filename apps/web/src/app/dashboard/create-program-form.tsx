@@ -16,6 +16,7 @@ export function CreateProgramForm({
   previewLogoUrl,
   previewBannerUrl,
   previewDesign,
+  previewStampImageUrl,
 }: {
   /** When given (setup), the live wallet card is shown beside the form. */
   previewBusinessName?: string;
@@ -23,6 +24,7 @@ export function CreateProgramForm({
   previewBannerUrl?: string | null;
   /** The card colour and icon from setup step 1. */
   previewDesign?: Partial<CardDesign> | null;
+  previewStampImageUrl?: string | null;
 } = {}): JSX.Element {
   const router = useRouter();
   const [programType, setProgramType] = useState<ProgramType>("stamp");
@@ -273,6 +275,7 @@ export function CreateProgramForm({
           logoUrl={previewLogoUrl}
           bannerUrl={previewBannerUrl}
           design={previewDesign}
+          stampImageUrl={previewStampImageUrl}
         />
       </div>
     </div>

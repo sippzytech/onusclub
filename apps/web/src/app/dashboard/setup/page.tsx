@@ -122,6 +122,7 @@ export default async function SetupPage({
               initialBannerUrl={branding?.bannerUrl ?? null}
               initialCardColor={savedStyle?.cardColor ?? null}
               initialStampIcon={savedStyle?.stampIcon ?? null}
+              initialStampImageUrl={branding?.stampImageUrl ?? null}
             />
           </div>
         </section>
@@ -146,6 +147,7 @@ export default async function SetupPage({
               previewLogoUrl={branding?.logoUrl ?? null}
               previewBannerUrl={branding?.bannerUrl ?? null}
               previewDesign={styleDesign}
+              previewStampImageUrl={branding?.stampImageUrl ?? null}
             />
           </div>
           {programs.length > 0 ? (

@@ -1,5 +1,5 @@
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
-import { STAMP_ICON_IDS, cardStyleDesign, type CardDesign, type StampIconId } from "@onusclub/shared";
+import { STAMP_CHOICES, cardStyleDesign, type CardDesign, type StampChoice } from "@onusclub/shared";
 import { pool } from "../db/pool.js";
 
 /**
@@ -12,8 +12,9 @@ import { pool } from "../db/pool.js";
  * then the old '#000000' column default, not a choice, and must not be copied.
  */
 
-export function asStampIcon(value: string | null | undefined): StampIconId | null {
-  return value && (STAMP_ICON_IDS as readonly string[]).includes(value) ? (value as StampIconId) : null;
+/** An icon id or "custom" (the uploaded stamp image), or null if never picked. */
+export function asStampIcon(value: string | null | undefined): StampChoice | null {
+  return value && (STAMP_CHOICES as readonly string[]).includes(value) ? (value as StampChoice) : null;
 }
 
 interface StyleRow extends RowDataPacket {

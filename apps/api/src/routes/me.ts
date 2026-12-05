@@ -24,7 +24,7 @@ import { ApiError } from "../errors.js";
 import { env } from "../config.js";
 import { inspectImage } from "../merchants/image.js";
 import { loadLogoUrl } from "../merchants/logo.js";
-import { loadBannerUrl } from "../merchants/banner.js";
+import { loadBannerUrl, loadStampImageUrl } from "../merchants/banner.js";
 import { isPlatformAdmin } from "../admin/authorize.js";
 import { loadEmailHealth } from "../email/health.js";
 import { sendWelcomeEmail } from "../email/welcome.js";
@@ -317,6 +317,7 @@ meRouter.get(
       // see merchants/logo.ts for the staleness bug that caused.
       logoUrl: await loadLogoUrl(ctx.merchantId),
       bannerUrl: await loadBannerUrl(ctx.merchantId),
+      stampImageUrl: await loadStampImageUrl(ctx.merchantId),
     });
   }
 );
@@ -376,6 +377,28 @@ meRouter.patch(
       }
     }
 
+    if (input.stampImageBase64 !== undefined) {
+      if (input.stampImageBase64 === null) {
+        await pool.execute("DELETE FROM merchant_assets WHERE merchant_id = ? AND kind = 'stamp'", [
+          ctx.merchantId,
+        ]);
+      } else {
+        // The café's own stamp, drawn inside every badge. Same checks as the
+        // logo: it ends up in wallet artwork too.
+        const buf = Buffer.from(input.stampImageBase64, "base64");
+        const checked = inspectImage(buf);
+        if (!checked.ok) throw ApiError.badRequest(checked.reason);
+        await pool.execute<ResultSetHeader>(
+          `INSERT INTO merchant_assets (merchant_id, kind, content_type, bytes, version)
+           VALUES (?, 'stamp', ?, ?, ?)
+           ON DUPLICATE KEY UPDATE content_type = VALUES(content_type),
+                                   bytes = VALUES(bytes),
+                                   version = VALUES(version)`,
+          [ctx.merchantId, checked.info.contentType, buf, checked.version]
+        );
+      }
+    }
+
     if (input.brandColor !== undefined) {
       await pool.execute("UPDATE merchants SET brand_color = ? WHERE id = ?", [
         input.brandColor,
@@ -392,6 +415,7 @@ meRouter.patch(
       stampIcon: asStampIcon(rows[0]?.stamp_icon),
       logoUrl: await loadLogoUrl(ctx.merchantId),
       bannerUrl: await loadBannerUrl(ctx.merchantId),
+      stampImageUrl: await loadStampImageUrl(ctx.merchantId),
     });
   }
 );

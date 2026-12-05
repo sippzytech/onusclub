@@ -37,6 +37,8 @@ export interface CardPreviewProps {
   logoUrl?: string | null;
   /** The café's banner photo, behind the stamps (URL or data: URI). */
   bannerUrl?: string | null;
+  /** The café's own stamp image; drawn when the design's stampImage is on. */
+  stampImageUrl?: string | null;
 }
 
 export function CardPreview({
@@ -52,6 +54,7 @@ export function CardPreview({
   size = "full",
   logoUrl,
   bannerUrl,
+  stampImageUrl,
 }: CardPreviewProps): JSX.Element {
   const d: CardDesign = {
     ...DEFAULT_CARD_DESIGN,
@@ -73,6 +76,7 @@ export function CardPreview({
           width: 375,
           height: 144,
           backgroundImage: bannerUrl ?? null,
+          stampImage: stampImageUrl ?? null,
         })
       : null;
 

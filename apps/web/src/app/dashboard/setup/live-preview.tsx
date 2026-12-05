@@ -17,6 +17,7 @@ export function LivePreview({
   businessType,
   logoUrl,
   bannerUrl,
+  stampImageUrl,
   design: designOverride,
 }: {
   businessName: string;
@@ -28,6 +29,7 @@ export function LivePreview({
   businessType?: string | null;
   logoUrl?: string | null;
   bannerUrl?: string | null;
+  stampImageUrl?: string | null;
   /** The colour and icon picked in step 1; wins over the business type's template. */
   design?: Partial<CardDesign> | null;
 }): JSX.Element {
@@ -59,6 +61,7 @@ export function LivePreview({
           design={design}
           logoUrl={logoUrl}
           bannerUrl={bannerUrl}
+          stampImageUrl={stampImageUrl}
         />
       </div>
       <p className="relative mt-4 text-center text-xs text-brand-cream/60">

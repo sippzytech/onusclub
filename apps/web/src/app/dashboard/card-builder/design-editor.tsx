@@ -25,6 +25,8 @@ interface Props {
   /** The café's logo and banner, so the preview matches the real pass. */
   logoUrl?: string | null;
   bannerUrl?: string | null;
+  /** The café's uploaded stamp image, offered beside the icons when present. */
+  stampImageUrl?: string | null;
 }
 
 export function DesignEditor({
@@ -38,6 +40,7 @@ export function DesignEditor({
   brandColor,
   logoUrl,
   bannerUrl,
+  stampImageUrl,
 }: Props): JSX.Element {
   const router = useRouter();
   // The editor works on a full design object so every control is always
@@ -105,6 +108,7 @@ export function DesignEditor({
           design={design}
           logoUrl={logoUrl}
           bannerUrl={bannerUrl}
+          stampImageUrl={stampImageUrl}
         />
         <p className="mt-2 text-center text-xs text-brand-olive/70">
           Live preview · {sample}/{target}
@@ -120,7 +124,7 @@ export function DesignEditor({
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
               {STAMP_ICON_IDS.map((id: StampIconId) => {
-                const active = design.stampIcon === id;
+                const active = !design.stampImage && design.stampIcon === id;
                 return (
                   <button
                     key={id}
@@ -128,7 +132,10 @@ export function DesignEditor({
                     title={STAMP_ICON_LABELS[id]}
                     aria-label={STAMP_ICON_LABELS[id]}
                     aria-pressed={active}
-                    onClick={() => set("stampIcon", id)}
+                    onClick={() => {
+                      setDesign((d) => ({ ...d, stampIcon: id, stampImage: false }));
+                      setSaved(false);
+                    }}
                     className={
                       "flex h-11 w-11 items-center justify-center rounded-lg border transition-colors " +
                       (active
@@ -141,6 +148,24 @@ export function DesignEditor({
                   />
                 );
               })}
+              {stampImageUrl ? (
+                <button
+                  type="button"
+                  title="Your own stamp image"
+                  aria-label="Your own stamp image"
+                  aria-pressed={design.stampImage === true}
+                  onClick={() => set("stampImage", true)}
+                  className={
+                    "flex h-11 w-11 items-center justify-center rounded-lg border p-1.5 transition-colors " +
+                    (design.stampImage
+                      ? "border-brand-green bg-brand-green/10"
+                      : "border-brand-green/15 hover:border-brand-green/40")
+                  }
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the api's public URL. */}
+                  <img src={stampImageUrl} alt="" className="h-full w-full object-contain" />
+                </button>
+              ) : null}
             </div>
           </div>
         ) : null}
