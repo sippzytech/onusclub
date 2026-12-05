@@ -169,6 +169,13 @@ export function BroadcastComposer({
   // computed during render can differ from the browser's around midnight and
   // React reports a hydration mismatch.
   const [today, setToday] = useState("");
+  // Re-plays the notification's arrival every few seconds, so the preview
+  // reads as a message coming in rather than a still picture.
+  const [notifyTick, setNotifyTick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setNotifyTick((n) => n + 1), 5000);
+    return () => window.clearInterval(t);
+  }, []);
   useEffect(() => {
     setToday(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }));
   }, []);
@@ -403,28 +410,73 @@ export function BroadcastComposer({
             <span className="h-1.5 w-1.5 rounded-full bg-brand-gold" />
             On their phone
           </p>
-          <div className="relative mx-auto mt-4 w-full max-w-[280px] rounded-[40px] bg-[#0d1a12] p-2.5 shadow-2xl ring-1 ring-white/10">
-            <div className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(120%_80%_at_50%_0%,#2f5a43_0%,#14271C_55%,#0b150f_100%)] px-3.5 pb-24 pt-10 text-center text-white">
-              <span aria-hidden className="absolute left-1/2 top-2.5 h-5 w-20 -translate-x-1/2 rounded-full bg-black" />
-              <p className="h-4 text-[12px] font-medium text-white/75">{today}</p>
-              <p className="text-[54px] font-semibold leading-none tracking-tight">9:41</p>
-              <div key={`${header}|${body}`} className="ov-rise mt-6 rounded-2xl bg-white/15 p-3 text-left backdrop-blur">
-                <div className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-md bg-brand-cream text-[9px] font-bold text-brand-green">
-                    {logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- the api's public URL.
-                      <img src={logoUrl} alt="" className="h-full w-full object-contain" />
-                    ) : (
-                      initials
-                    )}
+          {/* A phone, not a watch: iPhone proportions (about 9:19.5), side
+              buttons, Dynamic Island, status bar, torch and camera, home bar. */}
+          <div className="relative mx-auto mt-5 w-[248px]">
+            <span aria-hidden className="absolute -left-[3px] top-[96px] h-7 w-[3px] rounded-l bg-[#2a3a30]" />
+            <span aria-hidden className="absolute -left-[3px] top-[136px] h-12 w-[3px] rounded-l bg-[#2a3a30]" />
+            <span aria-hidden className="absolute -left-[3px] top-[192px] h-12 w-[3px] rounded-l bg-[#2a3a30]" />
+            <span aria-hidden className="absolute -right-[3px] top-[150px] h-16 w-[3px] rounded-r bg-[#2a3a30]" />
+            <div className="relative aspect-[9/19.5] w-full rounded-[44px] bg-[#0d1a12] p-[9px] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/15">
+              <div className="relative h-full w-full overflow-hidden rounded-[36px] bg-[radial-gradient(130%_70%_at_50%_0%,#3b6b52_0%,#1d3a2a_45%,#0b150f_100%)] text-white">
+                {/* Status bar and Dynamic Island */}
+                <div className="flex items-center justify-between px-6 pt-3 text-[11px] font-semibold">
+                  <span>9:41</span>
+                  <span className="flex items-center gap-1" aria-hidden>
+                    <svg viewBox="0 0 18 12" className="h-2.5 w-[15px]" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+                    <svg viewBox="0 0 26 12" className="h-2.5 w-[21px]"><rect x="0.5" y="0.5" width="22" height="11" rx="3" fill="none" stroke="currentColor" strokeOpacity="0.5" /><rect x="2" y="2" width="16" height="8" rx="1.8" fill="currentColor" /><rect x="23.5" y="4" width="2" height="4" rx="1" fill="currentColor" fillOpacity="0.5" /></svg>
                   </span>
-                  <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-white/70">{businessName}</span>
-                  <span className="ml-auto text-[10.5px] text-white/50">now</span>
                 </div>
-                <p className="mt-1.5 truncate text-[13px] font-semibold">{header.trim() || "Your title"}</p>
-                <p className="mt-0.5 line-clamp-3 text-[12.5px] leading-snug text-white/85">
-                  {body.trim() || "Your message shows here as you type."}
-                </p>
+                <span aria-hidden className="absolute left-1/2 top-2 h-[22px] w-[78px] -translate-x-1/2 rounded-full bg-black" />
+
+                {/* Lock screen */}
+                <div className="mt-5 text-center">
+                  <p className="h-4 text-[12px] font-semibold text-white/80">{today}</p>
+                  <p className="mt-0.5 text-[58px] font-bold leading-none tracking-[-0.04em]">9:41</p>
+                </div>
+
+                {/* The notification drops in, again on every change and every
+                    few seconds, with a short buzz. */}
+                <div className="px-2.5">
+                  <div
+                    key={`${header}|${body}|${notifyTick}`}
+                    className="ov-notify mt-6 rounded-[20px] bg-white/20 p-3 text-left shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] backdrop-blur-md"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-brand-cream text-[9px] font-bold text-brand-green">
+                        {logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- the api's public URL.
+                          <img src={logoUrl} alt="" className="h-full w-full object-contain" />
+                        ) : (
+                          initials
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="truncate text-[12px] font-semibold">{header.trim() || "Your title"}</p>
+                          <span className="shrink-0 text-[10px] text-white/60">now</span>
+                        </div>
+                        <p className="truncate text-[10.5px] text-white/60">{businessName}</p>
+                      </div>
+                    </div>
+                    <p className="mt-1.5 line-clamp-3 text-[11.5px] leading-snug text-white/90">
+                      {body.trim() || "Your message shows here as you type."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Torch, camera, home bar */}
+                <div className="absolute inset-x-0 bottom-0 px-7 pb-2.5">
+                  <div className="flex items-center justify-between" aria-hidden>
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 backdrop-blur">
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M8 3h8l-1 5H9L8 3zM9 8v13h6V8" strokeLinejoin="round" /></svg>
+                    </span>
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 backdrop-blur">
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 8h3l2-2h6l2 2h3v11H4z" strokeLinejoin="round" /><circle cx="12" cy="13" r="3.2" /></svg>
+                    </span>
+                  </div>
+                  <span aria-hidden className="mx-auto mt-3 block h-1 w-24 rounded-full bg-white/70" />
+                </div>
               </div>
             </div>
           </div>
