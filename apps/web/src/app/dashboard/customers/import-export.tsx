@@ -85,9 +85,9 @@ export function CustomerImportExport({ programs }: Props): JSX.Element {
   }
 
   return (
-    <div className="rounded-card bg-white border border-brand-green/10 p-6 space-y-5">
+    <div className="space-y-5 rounded-[28px] bg-white p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl text-brand-green">Import &amp; export</h2>
+        <h2 className="text-[20px] font-extrabold tracking-tight text-brand-green">Import &amp; export</h2>
         <a
           href="/api/customers/export"
           className="text-sm px-4 py-2 rounded-full border border-brand-green/20 text-brand-green hover:border-brand-green/50 transition-colors"

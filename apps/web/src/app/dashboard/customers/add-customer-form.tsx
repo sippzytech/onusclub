@@ -5,7 +5,7 @@ import { DateOfBirthInput } from "@/components/date-of-birth-input";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-export function AddCustomerForm(): JSX.Element {
+export function AddCustomerForm({ onAdded }: { onAdded?: () => void } = {}): JSX.Element {
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -43,6 +43,7 @@ export function AddCustomerForm(): JSX.Element {
     setEmail("");
     setBirthday("");
     router.refresh();
+    onAdded?.();
   }
 
   const inputClass =
