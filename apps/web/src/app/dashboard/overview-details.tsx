@@ -147,46 +147,53 @@ export function OverviewDetails({ data, startOpen }: { data: OverviewDetailsData
               <div className="text-[12px] text-brand-olive">{data.classified} customers with at least one visit</div>
             </div>
             <p className="mt-1 text-[12px] text-brand-olive">
-              From when each customer last came in and how often. Tap a group to see what it means.
+              From when each customer last came in and how often. Tap one to see what it means.
             </p>
-            <ul className="mt-3 grid gap-2">
+            {/* Compact: six tiles, the chosen one explained underneath. */}
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {data.segments.map((g) => {
                 const on = openGroup === g.id;
                 return (
-                  <li key={g.id} className={`rounded-xl ring-1 ${g.tone}`}>
+                  <li key={g.id}>
                     <button
                       type="button"
-                      aria-expanded={on}
+                      aria-pressed={on}
                       onClick={() => setOpenGroup(on ? null : g.id)}
-                      className="w-full px-3.5 py-3 text-left"
+                      className={`w-full rounded-xl px-3 py-2.5 text-left ring-1 transition-shadow ${g.tone} ${
+                        on ? "shadow-[0_0_0_2px_#14271C]" : "hover:ring-brand-green/30"
+                      }`}
                     >
-                      <span className="flex items-center justify-between gap-3 text-[13px]">
-                        <span className="font-semibold">{g.label}</span>
-                        <span className="tabular-nums">
-                          {g.n} · {g.spend}
-                        </span>
+                      <span className="flex items-center gap-1.5 text-[12px] font-semibold">
+                        <span className={`h-2 w-2 rounded-full ${g.bar}`} aria-hidden />
+                        {g.label}
                       </span>
-                      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-black/5">
-                        <span className={`ov-grow-x block h-full rounded-full ${g.bar}`} style={{ width: `${Math.max(g.n > 0 ? 3 : 0, g.share * 100)}%` }} />
+                      <span className="mt-0.5 flex items-baseline justify-between gap-2">
+                        <span className="text-[20px] font-extrabold leading-tight tabular-nums">{g.n}</span>
+                        <span className="truncate text-[11.5px] tabular-nums opacity-75">{g.spend}</span>
                       </span>
                     </button>
-                    {on ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 pb-3 text-[12.5px]">
-                        <span>{g.text}</span>
-                        {g.n > 0 ? (
-                          <Link
-                            href={`/dashboard/messages?segment=${g.id}`}
-                            className="shrink-0 rounded-full bg-brand-green px-3.5 py-1.5 text-[12px] font-semibold text-brand-cream hover:bg-brand-green-deep"
-                          >
-                            Message them →
-                          </Link>
-                        ) : null}
-                      </div>
-                    ) : null}
                   </li>
                 );
               })}
             </ul>
+            {(() => {
+              const g = data.segments.find((x) => x.id === openGroup);
+              return g ? (
+                <div className="ov-rise mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-cream/60 px-3.5 py-2.5 text-[12.5px] text-brand-green">
+                  <span>
+                    <span className="font-semibold">{g.label}:</span> {g.text}
+                  </span>
+                  {g.n > 0 ? (
+                    <Link
+                      href={`/dashboard/messages?segment=${g.id}`}
+                      className="shrink-0 rounded-full bg-brand-green px-3.5 py-1.5 text-[12px] font-semibold text-brand-cream hover:bg-brand-green-deep"
+                    >
+                      Message them →
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null;
+            })()}
           </div>
 
           {/* Top customers */}
