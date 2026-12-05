@@ -290,7 +290,7 @@ export function OverviewBoard({ data }: { data: OverviewData }): JSX.Element {
             </span>
           </div>
           {data.feed.length === 0 ? (
-            <p className="mt-3 text-[12.5px] text-brand-olive">No activity yet. Scans and new members show up here.</p>
+            <p className="mt-3 text-[12.5px] text-brand-olive">No activity yet. Scans and new customers show up here.</p>
           ) : (
             <ul className="mt-2">
               {data.feed.map((f, k) => (

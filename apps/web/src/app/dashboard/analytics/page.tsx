@@ -116,7 +116,7 @@ export default async function AnalyticsPage({
             <p className="font-serif text-2xl text-brand-green">No activity yet</p>
             <p className="text-sm text-brand-olive mt-3 max-w-md mx-auto">
               Once customers start scanning, this page fills in — visits over time,
-              your busiest hours, and who your best members are. Try a longer date
+              your busiest hours, and who your best customers are. Try a longer date
               range if you have older activity.
             </p>
           </div>
@@ -146,13 +146,13 @@ export default async function AnalyticsPage({
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <TopList
-                title="Top members by visits"
+                title="Top customers by visits"
                 members={detail.topByVisits}
                 metric="visits"
                 currencyCode={detail.currencyCode}
               />
               <TopList
-                title="Top members by spend"
+                title="Top customers by spend"
                 members={detail.topByRevenue}
                 metric="revenue"
                 currencyCode={detail.currencyCode}

@@ -248,7 +248,7 @@ export function TopList({ title, members, metric, currencyCode }: TopListProps):
               <span className="flex items-center gap-3 min-w-0">
                 <span className="text-brand-olive tabular-nums w-4">{i + 1}</span>
                 <span className="text-brand-green truncate">
-                  {m.customerName ?? "Unnamed member"}
+                  {m.customerName ?? "Unnamed customer"}
                 </span>
               </span>
               <span className="text-brand-green tabular-nums shrink-0">

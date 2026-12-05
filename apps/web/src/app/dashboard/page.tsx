@@ -159,7 +159,7 @@ export default async function DashboardPage({
     rangeLabel: `last ${rangeInfo.days} days`,
     currency,
     stats: [
-      { label: "Active members", value: customers.length, note: `+${newThisMonth} this month` },
+      { label: "Active customers", value: customers.length, note: `+${newThisMonth} this month` },
       detail
         ? {
             label: allStamp ? "Stamps issued" : "Visits",
@@ -188,7 +188,7 @@ export default async function DashboardPage({
     feed: (overview?.recentEvents ?? []).slice(0, 5).map((e) => ({
       id: e.id,
       cardId: e.cardId,
-      who: e.customerName ?? "Member",
+      who: e.customerName ?? "Customer",
       what: describeEvent(e).label,
       right: e.amountCents !== null ? money(e.amountCents) : timeAgo(e.createdAt),
     })),
@@ -253,7 +253,7 @@ export default async function DashboardPage({
         {detail === null ? (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
             <span className="font-semibold">Charts are unavailable right now.</span> Usually a
-            deploy is still finishing. Members and rewards below are live.
+            deploy is still finishing. Customers and rewards below are live.
           </div>
         ) : null}
 

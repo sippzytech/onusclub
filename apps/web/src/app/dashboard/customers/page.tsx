@@ -23,12 +23,12 @@ export default async function CustomersPage(): Promise<JSX.Element> {
       user={user}
       merchant={merchant}
       isPremium={preferences.isPremium}
-      breadcrumb={`${merchant.businessName} · ${customers.length} members`}
+      breadcrumb={`${merchant.businessName} · ${customers.length} customer${customers.length === 1 ? "" : "s"}`}
       title="Customers"
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <section className="lg:col-span-2 rounded-card bg-white border border-brand-green/10 p-6">
-          <h2 className="font-serif text-2xl text-brand-green">All members</h2>
+          <h2 className="font-serif text-2xl text-brand-green">All customers</h2>
           <p className="text-sm text-brand-olive mt-1">{customers.length} total</p>
           <div className="mt-4">
             <CustomersList customers={customers} />

@@ -145,7 +145,7 @@ export function weeklyDigestEmail(input: WeeklyDigestInput): {
 
   const rows: Array<[string, string]> = [
     ["Scans", String(input.scans)],
-    ["New members", String(input.newCustomers)],
+    ["New customers", String(input.newCustomers)],
     ["Rewards given", String(input.rewardsRedeemed)],
   ];
   if (input.revenue) rows.push(["Sales recorded", input.revenue]);
