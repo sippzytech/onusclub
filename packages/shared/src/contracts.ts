@@ -296,6 +296,22 @@ export const StampProgramCreateInput = z.object({
 });
 export type StampProgramCreateInput = z.infer<typeof StampProgramCreateInput>;
 
+// Body for PATCH /v1/programs/:id: change an offer after it exists (the Card
+// page). Every field optional, at least one required. The type cannot change:
+// a stamp card's state cannot become a points balance. The stamp count and
+// points target apply to everyone already collecting, which the UI says
+// before saving.
+export const ProgramUpdateInput = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    rewardText: z.string().trim().min(1).max(500).optional(),
+    stampsRequired: z.number().int().positive().max(MAX_STAMPS_REQUIRED).optional(),
+    pointsForReward: z.number().int().positive().max(1_000_000).optional(),
+    pointsPerEuro: z.number().positive().max(1000).optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "nothing to change");
+export type ProgramUpdateInput = z.infer<typeof ProgramUpdateInput>;
+
 export const PointsProgramCreateInput = z.object({
   programType: z.literal("points"),
   name: z.string().min(1).max(200),
@@ -1244,6 +1260,10 @@ export const MerchantBranding = z.object({
   // Picked in setup step 1, or null if it never was (brandColor is then the
   // old '#000000' default, not a choice).
   stampIcon: z.enum(STAMP_CHOICES).nullable(),
+  // From setup step 1 (merchants.business_type), or null for cafés created
+  // before migration 020. Here so step 1 and the Card page can show the
+  // saved choice.
+  businessType: z.string().nullable(),
   // Public URL of the café's own stamp image, or null when none is uploaded.
   stampImageUrl: z.string().nullable(),
   // Public URL of the stored logo, cache-busted by content hash, or null when

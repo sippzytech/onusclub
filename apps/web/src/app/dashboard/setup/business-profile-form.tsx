@@ -36,6 +36,7 @@ export function BusinessProfileForm({
   initialCardColor,
   initialStampIcon,
   initialStampImageUrl,
+  mode = "setup",
 }: {
   initialBusinessName: string;
   initialBusinessType: BusinessType | null;
@@ -49,6 +50,11 @@ export function BusinessProfileForm({
   initialStampIcon: StampChoice | null;
   /** The café's uploaded stamp image, if any. */
   initialStampImageUrl: string | null;
+  /**
+   * "edit" is the Card page: the same form, but saving stays on the page with
+   * a "Saved" note instead of moving on to the next setup step.
+   */
+  mode?: "setup" | "edit";
 }): JSX.Element {
   const router = useRouter();
   const [name, setName] = useState(ownerName ?? "");
@@ -74,6 +80,7 @@ export function BusinessProfileForm({
   const isSwatch = CARD_COLOR_SWATCHES.some((c) => c.hex.toLowerCase() === cardColor.toLowerCase());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
@@ -112,13 +119,19 @@ export function BusinessProfileForm({
       setPending(false);
       return;
     }
+    if (mode === "edit") {
+      setPending(false);
+      setSaved(true);
+      router.refresh();
+      return;
+    }
     // Back to /dashboard/setup with no ?step=: the next unfinished step.
     router.push("/dashboard/setup");
     router.refresh();
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px] lg:items-start [&>*]:min-w-0">
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {askOwnerName ? (
         <div>
@@ -325,8 +338,13 @@ export function BusinessProfileForm({
           </div>
         ) : null}
         <button type="submit" disabled={pending} className={primaryButtonClass}>
-          {pending ? "Saving…" : "Save and continue →"}
+          {pending ? "Saving…" : mode === "edit" ? "Save changes" : "Save and continue →"}
         </button>
+        {saved ? (
+          <p className="text-center text-sm font-semibold text-[#2f6b4c]">
+            ✓ Saved. Customers’ cards show it at their next stamp.
+          </p>
+        ) : null}
       </div>
     </form>
     {/* The card updates as they type, and takes the matching template's

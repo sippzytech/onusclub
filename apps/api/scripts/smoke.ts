@@ -152,6 +152,41 @@ async function main(): Promise<void> {
   );
   assert(program.id, "no program id");
 
+  console.log("→ edit the offer (Card page)");
+  {
+    // Rename and change the reward, then put both back so everything below
+    // still sees "Coffee card" / "A free coffee" / 10 stamps.
+    const edited = await call<{ name: string; rewardText: string; configJson: Record<string, unknown> }>(
+      "PATCH",
+      `/v1/programs/${program.id}`,
+      { name: "Coffee card v2", rewardText: "A free cappuccino", stampsRequired: 8 },
+      jwt
+    );
+    assert(edited.name === "Coffee card v2", `rename did not stick: ${edited.name}`);
+    assert(edited.rewardText === "A free cappuccino", `reward did not stick: ${edited.rewardText}`);
+    assert(edited.configJson.stamps_required === 8, `stamp count did not stick: ${String(edited.configJson.stamps_required)}`);
+    let pointsOnStampRefused = false;
+    try {
+      await call("PATCH", `/v1/programs/${program.id}`, { pointsForReward: 100 }, jwt);
+    } catch (err) {
+      pointsOnStampRefused = String(err).includes("400");
+    }
+    assert(pointsOnStampRefused, "a points target was accepted on a stamp card");
+    let tooManyOnEdit = false;
+    try {
+      await call("PATCH", `/v1/programs/${program.id}`, { stampsRequired: MAX_STAMPS_REQUIRED + 1 }, jwt);
+    } catch (err) {
+      tooManyOnEdit = String(err).includes("400");
+    }
+    assert(tooManyOnEdit, "an edit past MAX_STAMPS_REQUIRED was accepted");
+    await call(
+      "PATCH",
+      `/v1/programs/${program.id}`,
+      { name: "Coffee card", rewardText: "A free coffee", stampsRequired: 10 },
+      jwt
+    );
+  }
+
   // The cap is a DESIGN limit — past ~12 badges the strip renders them too
   // small to read. It lives in the shared contract, so the API must refuse
   // what the form already prevents; a UI-only limit is not a limit.
@@ -2705,6 +2740,11 @@ async function main(): Promise<void> {
   console.log("→ isolation: another merchant's program is unreachable");
   await denied("restyle their program", "PATCH", `/v1/programs/${otherProgram.id}/design`, {
     backgroundColor: "#ff0000",
+  });
+  // The Card page's offer edit takes a program :id too.
+  await denied("rename their offer", "PATCH", `/v1/programs/${otherProgram.id}`, {
+    name: "Hijacked",
+    rewardText: "Nothing",
   });
   await denied("import onto their program", "POST", "/v1/customers/import", {
     csv: "name,email\nX,x@example.com",

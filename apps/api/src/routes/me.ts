@@ -55,6 +55,7 @@ interface MerchantRow extends RowDataPacket {
   trial_ends_at: Date | null;
   brand_color: string | null;
   stamp_icon: string | null;
+  business_type: string | null;
 }
 
 /**
@@ -307,12 +308,13 @@ meRouter.get(
   async (req: Request, res: Response<MerchantBrandingResponse>) => {
     const ctx = authContext(req);
     const [rows] = await pool.execute<MerchantRow[]>(
-      "SELECT brand_color, stamp_icon FROM merchants WHERE id = ? LIMIT 1",
+      "SELECT brand_color, stamp_icon, business_type FROM merchants WHERE id = ? LIMIT 1",
       [ctx.merchantId]
     );
     return res.json({
       brandColor: rows[0]?.brand_color ?? null,
       stampIcon: asStampIcon(rows[0]?.stamp_icon),
+      businessType: rows[0]?.business_type ?? null,
       // Derived from merchant_assets.version on every read, never stored —
       // see merchants/logo.ts for the staleness bug that caused.
       logoUrl: await loadLogoUrl(ctx.merchantId),
@@ -407,12 +409,13 @@ meRouter.patch(
     }
 
     const [rows] = await pool.execute<MerchantRow[]>(
-      "SELECT brand_color, stamp_icon FROM merchants WHERE id = ? LIMIT 1",
+      "SELECT brand_color, stamp_icon, business_type FROM merchants WHERE id = ? LIMIT 1",
       [ctx.merchantId]
     );
     return res.json({
       brandColor: rows[0]?.brand_color ?? null,
       stampIcon: asStampIcon(rows[0]?.stamp_icon),
+      businessType: rows[0]?.business_type ?? null,
       logoUrl: await loadLogoUrl(ctx.merchantId),
       bannerUrl: await loadBannerUrl(ctx.merchantId),
       stampImageUrl: await loadStampImageUrl(ctx.merchantId),

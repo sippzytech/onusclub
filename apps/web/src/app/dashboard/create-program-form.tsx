@@ -17,6 +17,7 @@ export function CreateProgramForm({
   previewBannerUrl,
   previewDesign,
   previewStampImageUrl,
+  editing,
 }: {
   /** When given (setup), the live wallet card is shown beside the form. */
   previewBusinessName?: string;
@@ -25,22 +26,85 @@ export function CreateProgramForm({
   /** The card colour and icon from setup step 1. */
   previewDesign?: Partial<CardDesign> | null;
   previewStampImageUrl?: string | null;
+  /**
+   * Edit an existing offer instead of creating one (the Card page). The same
+   * form as setup, pre-filled; the type cannot change and expiry is left as
+   * it was, so those fields are hidden.
+   */
+  editing?: {
+    id: string;
+    programType: "stamp" | "points";
+    name: string;
+    rewardText: string;
+    stampsRequired: number;
+    pointsForReward: number;
+    pointsPerEuro: number;
+    /** Customers holding this card, for the warning about changing the target. */
+    holders: number;
+  };
 } = {}): JSX.Element {
   const router = useRouter();
-  const [programType, setProgramType] = useState<ProgramType>("stamp");
-  const [name, setName] = useState("");
-  const [stampsRequired, setStampsRequired] = useState(6);
-  const [rewardText, setRewardText] = useState("");
+  const [programType, setProgramType] = useState<ProgramType>(editing?.programType ?? "stamp");
+  const [name, setName] = useState(editing?.name ?? "");
+  const [stampsRequired, setStampsRequired] = useState(editing?.stampsRequired ?? 6);
+  const [rewardText, setRewardText] = useState(editing?.rewardText ?? "");
+  const [saved, setSaved] = useState(false);
   const [expiryDays, setExpiryDays] = useState<string>("");
   // Points-only fields.
-  const [pointsPerEuro, setPointsPerEuro] = useState<string>("1");
-  const [pointsForReward, setPointsForReward] = useState<string>("100");
+  const [pointsPerEuro, setPointsPerEuro] = useState<string>(String(editing?.pointsPerEuro ?? 1));
+  const [pointsForReward, setPointsForReward] = useState<string>(String(editing?.pointsForReward ?? 100));
   const [batchExpiryDays, setBatchExpiryDays] = useState<string>("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  async function saveEdit(): Promise<void> {
+    if (!editing) return;
+    const target = programType === "stamp" ? stampsRequired : Number(pointsForReward);
+    const before = programType === "stamp" ? editing.stampsRequired : editing.pointsForReward;
+    // The target is the deal: changing it changes every card already out
+    // there, so the owner sees that before it happens.
+    if (target !== before && editing.holders > 0) {
+      const unit = programType === "stamp" ? "stamps" : "points";
+      const ok = window.confirm(
+        `Change the reward to ${target} ${unit} (now ${before})?\n\n` +
+          `This applies to all ${editing.holders} customer${editing.holders === 1 ? "" : "s"} who already have this card. ` +
+          `Their ${unit} stay as they are.`
+      );
+      if (!ok) return;
+    }
+    setPending(true);
+    setError(null);
+    setSaved(false);
+    const body =
+      programType === "stamp"
+        ? { name: name.trim(), rewardText: rewardText.trim(), stampsRequired }
+        : {
+            name: name.trim(),
+            rewardText: rewardText.trim(),
+            pointsForReward: Number(pointsForReward),
+            pointsPerEuro: Number(pointsPerEuro),
+          };
+    const res = await fetch(`/api/programs/${editing.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    setPending(false);
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(errBody.error ?? "We couldn’t save the offer. Please try again.");
+      return;
+    }
+    setSaved(true);
+    router.refresh();
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
+    if (editing) {
+      await saveEdit();
+      return;
+    }
     setPending(true);
     setError(null);
     let body: Record<string, unknown>;
@@ -95,8 +159,8 @@ export function CreateProgramForm({
 
   const form = (
     <form onSubmit={onSubmit} className="space-y-5">
-      {/* Offer type: a segmented switch */}
-      <div>
+      {/* Offer type: a segmented switch (fixed once the offer exists) */}
+      <div className={editing ? "hidden" : ""}>
         <span className={labelClass}>Offer type</span>
         <div className="grid grid-cols-2 gap-1 rounded-full bg-brand-cream p-1">
           {(["stamp", "points"] as const).map((t) => (
@@ -173,7 +237,7 @@ export function CreateProgramForm({
               Between 1 and {MAX_STAMPS_REQUIRED}, so the stamps stay big enough to read on the card.
             </p>
           </div>
-          <div>
+          <div className={editing ? "hidden" : ""}>
             <label htmlFor="offer-expiry" className={labelClass}>Expiry (optional)</label>
             <input
               id="offer-expiry"
@@ -221,7 +285,7 @@ export function CreateProgramForm({
               />
             </div>
           </div>
-          <div>
+          <div className={editing ? "hidden" : ""}>
             <label htmlFor="offer-batch-expiry" className={labelClass}>Points expire after (optional)</label>
             <input
               id="offer-batch-expiry"
@@ -253,9 +317,12 @@ export function CreateProgramForm({
         />
       </div>
       {error ? <ErrorNote>{error}</ErrorNote> : null}
-      <button type="submit" disabled={pending} className={`${primaryButtonClass} sm:w-auto sm:px-8`}>
-        {pending ? "Creating…" : "Create offer"}
-      </button>
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={pending} className={`${primaryButtonClass} sm:w-auto sm:px-8`}>
+          {editing ? (pending ? "Saving…" : "Save changes") : pending ? "Creating…" : "Create offer"}
+        </button>
+        {saved ? <span className="text-sm font-semibold text-[#2f6b4c]">✓ Saved</span> : null}
+      </div>
     </form>
   );
 
@@ -263,7 +330,7 @@ export function CreateProgramForm({
 
   const target = programType === "stamp" ? (Number.isNaN(stampsRequired) ? 1 : stampsRequired) : Number(pointsForReward) || 100;
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px] lg:items-start [&>*]:min-w-0">
       {form}
       <div className="lg:sticky lg:top-6">
         <LivePreview

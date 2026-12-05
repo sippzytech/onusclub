@@ -41,7 +41,7 @@ export function LivePreview({
   const current = Math.max(1, Math.floor(target / 2));
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-brand-green px-6 pb-8 pt-6">
+    <div className="relative overflow-hidden rounded-[28px] bg-brand-green px-4 pb-8 pt-6 sm:px-6">
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(176,137,79,0.35),transparent_65%)]"

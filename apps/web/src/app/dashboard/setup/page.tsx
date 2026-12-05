@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cardStyleDesign, type Customer, type MerchantBranding, type Program } from "@onusclub/shared";
+import { cardStyleDesign, type BusinessType, type Customer, type MerchantBranding, type Program } from "@onusclub/shared";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { CreateProgramForm } from "../create-program-form";
@@ -115,7 +115,7 @@ export default async function SetupPage({
           <div className="mt-8">
             <BusinessProfileForm
               initialBusinessName={merchant.businessName}
-              initialBusinessType={null}
+              initialBusinessType={(branding?.businessType as BusinessType | null) ?? null}
               ownerName={user.name}
               askOwnerName={!user.name}
               initialLogoUrl={branding?.logoUrl ?? null}

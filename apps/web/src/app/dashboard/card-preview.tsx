@@ -82,7 +82,9 @@ export function CardPreview({
 
   const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
   const compact = size === "compact";
-  const frameWidth = compact ? "w-[210px]" : "w-[280px]";
+  // max-w-full: on a narrow phone the mockup shrinks rather than widening
+  // the form it sits beside.
+  const frameWidth = compact ? "w-[210px] max-w-full" : "w-[280px] max-w-full";
 
   // A modern iPhone at its real proportions (about 1 : 2.05), showing
   // Wallet's opened-pass view: black backdrop, close and more buttons, the
