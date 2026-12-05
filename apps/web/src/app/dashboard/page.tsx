@@ -16,7 +16,6 @@ import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { DashboardShell } from "./dashboard-shell";
 import { EmailHealthBanner } from "./email-health-banner";
-import { OnboardingChecklist } from "./onboarding-checklist";
 import { OverviewBoard, type OverviewData } from "./overview-board";
 import { OverviewActions } from "./overview-actions";
 
@@ -232,21 +231,24 @@ export default async function DashboardPage({
           todayVisits={detail ? (detail.series[detail.series.length - 1]?.visits ?? 0) : null}
         />
 
-        {/* First, above the numbers: a café with nothing set up needs the
-            next step, not empty charts. */}
-        <OnboardingChecklist
-          state={{
-            hasProgram: programs.length > 0,
-            // ⚠️ Logo ONLY, deliberately not brand colour: brand_color
-            // defaults to '#000000', so it is never null and says nothing
-            // about whether anyone chose it.
-            hasBranding: Boolean(branding?.logoUrl),
-            hasCustomer: customers.length > 0,
-            hasScan: totalStamps > 0,
-            publicSlug,
-            webBase,
-          }}
-        />
+        {/* The four-step checklist that used to sit here is gone: the Scan
+            and join tiles above are the next steps. The one thing they cannot
+            do without is an offer, so a café that skipped setup before making
+            one gets a single line back to it. */}
+        {programs.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3.5 ring-1 ring-brand-gold/40">
+            <p className="text-[13.5px] text-brand-green">
+              <span className="font-semibold">You don’t have an offer yet.</span>{" "}
+              <span className="text-brand-olive">Customers can join once you’ve set what they collect.</span>
+            </p>
+            <Link
+              href="/dashboard/setup"
+              className="shrink-0 rounded-full bg-brand-green px-4 py-2 text-[13px] font-semibold text-brand-cream hover:bg-brand-green-deep"
+            >
+              Finish setup →
+            </Link>
+          </div>
+        ) : null}
 
         {detail === null ? (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
