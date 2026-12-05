@@ -5,7 +5,6 @@ import { DashboardShell } from "../dashboard-shell";
 import { AutomationToggle } from "./automation-toggle";
 import { BroadcastComposer, type AudienceCounts } from "./broadcast-composer";
 import { MessagesFeed } from "./messages-feed";
-import { SweepTriggers } from "./sweep-triggers";
 
 export const dynamic = "force-dynamic";
 
@@ -105,15 +104,6 @@ export default async function MessagesPage({
           </div>
         </section>
 
-        {/* Local development only: run the daily sweeps now. */}
-        {process.env.NODE_ENV !== "production" ? (
-          <section className="rounded-[20px] border border-dashed border-brand-green/20 bg-brand-cream/40 p-5">
-            <p className="text-[13px] font-semibold text-brand-green">Run the automatic messages now (development only)</p>
-            <div className="mt-3">
-              <SweepTriggers />
-            </div>
-          </section>
-        ) : null}
       </div>
     </DashboardShell>
   );
