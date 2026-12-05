@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Card, Customer } from "@onusclub/shared";
 import { AddCustomerForm } from "./add-customer-form";
 import { CustomerImportExport } from "./import-export";
 import { SendCardPanel } from "./send-card-panel";
+import { CustomerPanel } from "./customer-panel";
 
 /**
  * The Customers page, rebuilt to be read at a glance.
@@ -57,7 +57,14 @@ function initialsFor(name: string | null): string {
 
 function ago(ts: number | null): string {
   if (ts === null) return "Never";
-  const days = Math.floor((Date.now() - ts) / DAY);
+  // Calendar days in the viewer's timezone, not 24-hour blocks: a stamp at
+  // 23:00 yesterday is "Yesterday" at 08:00 today, not "Today".
+  const startOf = (t: number): number => {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const days = Math.round((startOf(Date.now()) - startOf(ts)) / DAY);
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
@@ -129,7 +136,10 @@ export function CustomersBoard({ customers, cards, programs }: {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"add" | "import" | null>(null);
+  const [panel, setPanel] = useState<"add" | "import" | "customer" | null>(null);
+  // The customer whose panel is open (tapping a row), by id, so it follows the
+  // list when it refreshes after a stamp.
+  const [openId, setOpenId] = useState<string | null>(null);
   // The "give them their card" panel, after adding someone or from a row.
   const [cardFor, setCardFor] = useState<{
     cardId: string;
@@ -255,6 +265,7 @@ export function CustomersBoard({ customers, cards, programs }: {
 
   function closePanel(): void {
     setPanel(null);
+    setOpenId(null);
     setCardFor(null);
     setCardError(null);
   }
@@ -326,6 +337,7 @@ export function CustomersBoard({ customers, cards, programs }: {
   }
 
   const page = visible.slice(0, shown);
+  const openRow = openId ? rows.find((r) => r.customer.id === openId) ?? null : null;
 
   return (
     <div className="space-y-4">
@@ -419,7 +431,6 @@ export function CustomersBoard({ customers, cards, programs }: {
             {page.map((r) => {
               const c = r.customer;
               const name = c.name ?? "Unnamed customer";
-              const href = r.card ? `/dashboard/cards/${r.card.id}` : null;
               const blocked = r.cards.some((k) => k.status === "blocked");
               const expired = !blocked && r.card?.status === "expired";
               const body = (
@@ -455,7 +466,7 @@ export function CustomersBoard({ customers, cards, programs }: {
                     ) : null}
                     {/* The row opens the customer's page (history, manual
                         stamp and redeem); the arrow says so. */}
-                    {href ? <span aria-hidden className="ml-2 text-[16px] text-brand-olive/50">›</span> : null}
+                    <span aria-hidden className="ml-2 text-[16px] text-brand-olive/50">›</span>
                   </span>
                 </>
               );
@@ -465,16 +476,22 @@ export function CustomersBoard({ customers, cards, programs }: {
                 <li
                   key={c.id}
                   className={`relative flex items-center border-b border-brand-green/5 last:border-0 ${busyId === c.id ? "opacity-50" : ""} ${
-                    href ? "hover:bg-brand-cream/40" : ""
+                    "hover:bg-brand-cream/40"
                   }`}
                 >
-                  {href ? (
-                    <Link href={href} className={rowClass}>
-                      {body}
-                    </Link>
-                  ) : (
-                    <div className={rowClass}>{body}</div>
-                  )}
+                  {/* Opens the customer's side panel: card, Add stamp,
+                      Redeem, Send card and history. */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuFor(null);
+                      setOpenId(c.id);
+                      setPanel("customer");
+                    }}
+                    className={`${rowClass} text-left`}
+                  >
+                    {body}
+                  </button>
                   <div ref={menuFor === c.id ? menuRef : undefined} className="relative w-[40px] shrink-0 self-start pt-3.5 sm:self-center sm:pt-0">
                     <button
                       type="button"
@@ -552,7 +569,23 @@ export function CustomersBoard({ customers, cards, programs }: {
             if (e.target === e.currentTarget) closePanel();
           }}
         >
-          {panel === "add" ? (
+          {panel === "customer" && openRow ? (
+            <div role="dialog" aria-modal="true" aria-label={openRow.customer.name ?? "Customer"} className="absolute inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
+              <CustomerPanel
+                key={openRow.customer.id}
+                customer={openRow.customer}
+                card={openRow.card}
+                onSendCard={() => void openCard(openRow.customer, openRow.card, false)}
+                onRemove={() => {
+                  void remove(openRow.customer).then(closePanel);
+                }}
+                onBlock={() => {
+                  void block(openRow.customer);
+                }}
+                onClose={closePanel}
+              />
+            </div>
+          ) : panel === "add" ? (
             <div role="dialog" aria-modal="true" aria-label={cardFor ? "Give them their card" : "Add a customer"} className="absolute inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
               <div className="flex justify-end">
                 <button type="button" onClick={closePanel} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-brand-olive hover:bg-brand-cream">
