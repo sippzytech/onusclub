@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MerchantBranding } from "@onusclub/shared";
-
-const MAX_BYTES = 2 * 1024 * 1024;
+import { BrandImageUpload } from "../setup/brand-image-upload";
 
 /**
  * Logo and brand colour.
@@ -52,70 +51,27 @@ export function BrandingForm({ initial }: { initial: MerchantBranding }): JSX.El
     }
   }
 
-  async function onFile(ev: React.ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = ev.target.files?.[0];
-    if (!file) return;
-    if (file.size > MAX_BYTES) {
-      setError(`That image is ${(file.size / 1024 / 1024).toFixed(1)} MB. Please use one under 2 MB.`);
-      ev.target.value = "";
-      return;
-    }
-    const buf = await file.arrayBuffer();
-    let binary = "";
-    const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
-    await patch({ logoBase64: btoa(binary) });
-    ev.target.value = "";
-  }
-
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-sm font-medium text-brand-green">Your logo</h3>
-        <p className="text-xs text-brand-olive mt-1">
-          Shown on your customers&apos; wallet passes. A square PNG of at least 660×660 looks
-          best; anything under 200×200 will be refused because it goes blurry on a phone.
-        </p>
-
-        <div className="flex items-center gap-4 mt-3">
-          <div className="w-20 h-20 rounded-lg border border-brand-green/15 bg-brand-cream flex items-center justify-center overflow-hidden shrink-0">
-            {logoUrl ? (
-              // Served from our own API, so next/image would need remote-pattern
-              // config for no benefit on an 80px preview.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl} alt="Your logo" className="w-full h-full object-contain" />
-            ) : (
-              <span className="text-[10px] text-brand-olive text-center px-1">No logo yet</span>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <input
-              type="file"
-              accept="image/png,image/jpeg"
-              onChange={onFile}
-              disabled={busy}
-              className="block text-sm text-brand-olive file:mr-3 file:px-4 file:py-2 file:rounded-full file:border file:border-brand-green/20 file:bg-white file:text-brand-green file:text-sm hover:file:border-brand-green/50"
-            />
-            {logoUrl && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => patch({ logoBase64: null })}
-                className="text-xs text-brand-olive underline"
-              >
-                Remove logo
-              </button>
-            )}
-          </div>
-        </div>
-
-        {!logoUrl && (
-          <p className="text-xs text-brand-olive mt-3">
-            Until you upload one, passes show the OnUsClub badge.
-          </p>
-        )}
-      </div>
+      {/* Same boxes as setup step 1: pick, crop (square logo, 16:9 banner),
+          and it saves at once. */}
+      <BrandImageUpload
+        kind="logo"
+        label="Your logo"
+        hint="Square PNG or JPG. Shown top-left on every card, next to your name. Until you add one, cards show the OnUsClub badge."
+        initialUrl={logoUrl}
+        onChange={(u) => {
+          setLogoUrl(u);
+          router.refresh();
+        }}
+      />
+      <BrandImageUpload
+        kind="banner"
+        label="Banner"
+        hint="A wide photo of your place or product. Shown behind the stamps."
+        initialUrl={initial.bannerUrl}
+        onChange={() => router.refresh()}
+      />
 
       <div>
         <h3 className="text-sm font-medium text-brand-green">Brand colour</h3>
