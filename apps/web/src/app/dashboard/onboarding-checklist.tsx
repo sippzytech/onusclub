@@ -79,22 +79,6 @@ function buildSteps(s: OnboardingState): Step[] {
   ];
 }
 
-function Tick({ done }: { done: boolean }): JSX.Element {
-  return done ? (
-    <span
-      aria-hidden="true"
-      className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-brand-green text-white flex items-center justify-center text-xs"
-    >
-      ✓
-    </span>
-  ) : (
-    <span
-      aria-hidden="true"
-      className="mt-0.5 h-5 w-5 shrink-0 rounded-full border border-brand-green/25"
-    />
-  );
-}
-
 export function OnboardingChecklist({
   state,
 }: {
@@ -111,77 +95,60 @@ export function OnboardingChecklist({
   // competing calls to action is the same as none.
   const next = steps.find((s) => !s.done);
 
+  // One slim strip, in the style of the Overview below it: progress as four
+  // dots, the next step and its one button. The full list used to be a tall
+  // card that pushed the numbers down and made the page feel crowded.
   return (
-    <section className="rounded-card bg-white border border-brand-green/15 p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-serif text-2xl text-brand-green">
-          {done === 0 ? "Let's get you set up" : "Nearly there"}
-        </h2>
-        <p className="text-xs text-brand-olive tabular-nums">
-          {done} of {steps.length} done
-        </p>
-      </div>
+    <section className="rounded-2xl bg-white px-4 py-3.5 ring-1 ring-brand-green/10 sm:px-5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="flex shrink-0 items-center gap-3">
+          <ol className="flex gap-1.5" aria-label="Setup progress">
+            {steps.map((step) => (
+              <li
+                key={step.title}
+                title={step.title}
+                className={`h-2 w-6 rounded-full ${step.done ? "bg-brand-gold" : step === next ? "bg-brand-green" : "bg-brand-green/10"}`}
+              >
+                <span className="sr-only">
+                  {step.title}: {step.done ? "done" : "to do"}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-[13px] font-semibold text-brand-green">
+            {done === 0 ? "Let's get you set up" : "Nearly there"}
+            <span className="font-normal text-brand-olive tabular-nums"> · {done} of {steps.length} done</span>
+          </p>
+        </div>
 
-      {/* Progress as a bar rather than a percentage: four steps is a shape, not
-          a statistic. */}
-      <div className="h-1.5 rounded-full bg-brand-green/10 mt-3 overflow-hidden">
-        <div
-          className="h-full rounded-full bg-brand-green transition-all"
-          style={{ width: `${(done / steps.length) * 100}%` }}
-        />
-      </div>
+        {next ? (
+          // Its own full line on a phone; shares the row from sm up.
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+            <p className="text-[13.5px] font-semibold text-brand-green">{next.title}</p>
+            <p className="text-[12px] text-brand-olive">{next.why}</p>
+          </div>
+        ) : null}
 
-      <ol className="mt-5 space-y-3">
-        {steps.map((step) => {
-          const isNext = step === next;
-          return (
-            <li key={step.title} className="flex gap-3">
-              <Tick done={step.done} />
-              <div className="min-w-0 flex-1">
-                <p
-                  className={
-                    step.done
-                      ? "text-sm text-brand-olive line-through decoration-brand-olive/40"
-                      : isNext
-                        ? "text-sm font-medium text-brand-green"
-                        : "text-sm text-brand-green"
-                  }
-                >
-                  {step.title}
-                </p>
-                {!step.done && (
-                  <p className="text-xs text-brand-olive mt-0.5">{step.why}</p>
-                )}
-              </div>
-              {isNext && (
-                <Link
-                  href={step.href}
-                  className="shrink-0 self-start rounded-full bg-brand-green text-brand-cream text-sm px-4 py-2 hover:bg-brand-green-deep transition-colors"
-                >
-                  {step.cta}
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+        {next ? (
+          <Link
+            href={next.href}
+            className="shrink-0 rounded-full bg-brand-green px-4 py-2 text-[13px] font-semibold text-brand-cream transition-colors hover:bg-brand-green-deep"
+          >
+            {next.cta} →
+          </Link>
+        ) : null}
+      </div>
 
       {/* The signup link is the single most useful string on this page for a
           café that has a card but no members, so it is given verbatim rather
           than hidden behind another click. */}
       {state.hasProgram && !state.hasCustomer && state.publicSlug && (
-        <div className="mt-5 pt-4 border-t border-brand-green/10">
-          <p className="text-xs text-brand-olive">
-            Your signup page — print the QR from{" "}
-            <Link href="/dashboard/customers" className="underline">
-              Customers
-            </Link>
-            , or send this link:
-          </p>
-          <p className="text-sm text-brand-green font-mono break-all mt-1">
+        <p className="mt-3 border-t border-brand-green/10 pt-3 text-[12px] text-brand-olive">
+          Your signup link:{" "}
+          <span className="break-all font-mono text-brand-green">
             {state.webBase}/m/{state.publicSlug}
-          </p>
-        </div>
+          </span>
+        </p>
       )}
     </section>
   );

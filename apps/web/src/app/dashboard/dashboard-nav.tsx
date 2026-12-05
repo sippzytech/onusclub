@@ -1,117 +1,249 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
-// Icon glyphs are inline SVGs (no external icon library). Matches the
-// mockup's minimal stroke style — light line icons aligned with text.
-function IconGrid(): JSX.Element {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-      <rect x="2.5" y="2.5" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="11.5" y="2.5" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="2.5" y="11.5" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="11.5" y="11.5" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
-}
-function IconUsers(): JSX.Element {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-      <circle cx="8" cy="7" r="3" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M2 17c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <circle cx="15" cy="6" r="2.2" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
-}
-function IconCard(): JSX.Element {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-      <rect x="2" y="5" width="16" height="11" rx="2" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M2 9h16" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
-}
-function IconMegaphone(): JSX.Element {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-      <path d="M3 8v4l11 4V4L3 8z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M14 7v6c1.5 0 3-1.3 3-3s-1.5-3-3-3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function IconBars(): JSX.Element {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-      <path d="M3 16h14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <rect x="4" y="9" width="2.5" height="5" rx="0.6" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="9" y="6" width="2.5" height="8" rx="0.6" stroke="currentColor" strokeWidth="1.4" />
-      <rect x="14" y="11" width="2.5" height="3" rx="0.6" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
-}
-function IconScan(): JSX.Element {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-      <path d="M3 7V4h3M14 4h3v3M17 13v3h-3M6 17H3v-3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-function IconTeam(): JSX.Element {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-      <circle cx="6.5" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.4" />
-      <circle cx="13.5" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M2 16c.5-2.2 2.4-3.5 4.5-3.5s4 1.3 4.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M11 16c.5-2.2 2.4-3.5 4.5-3.5s4 1.3 4.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
+/**
+ * The dashboard's navigation: a dark rounded bar across the top, the same as
+ * the menu on onusclub.com, so the app reads as the product the owner just
+ * saw on the website. It replaced a 260 px dark sidebar plus a search field
+ * and café switcher that did nothing, which made every page feel busier than
+ * the mockup on the site.
+ *
+ * The everyday pages are in the bar; the once-in-a-while ones (all cards,
+ * team, settings, plan, sign out) sit in the account menu. On a phone, a menu
+ * button opens all of them: before this there was no navigation at all below
+ * the md breakpoint, because the sidebar was simply hidden.
+ */
 
-interface Tab {
+interface Item {
   href: string;
   label: string;
-  icon: () => JSX.Element;
 }
 
-const TABS: Tab[] = [
-  { href: "/dashboard", label: "Overview", icon: IconGrid },
-  { href: "/dashboard/customers", label: "Customers", icon: IconUsers },
-  { href: "/dashboard/cards", label: "Cards", icon: IconCard },
-  { href: "/dashboard/card-builder", label: "Card builder", icon: IconCard },
-  { href: "/dashboard/messages", label: "Campaigns", icon: IconMegaphone },
-  { href: "/dashboard/analytics", label: "Analytics", icon: IconBars },
-  { href: "/dashboard/scan", label: "Stamp & scan", icon: IconScan },
-  { href: "/dashboard/team", label: "Team", icon: IconTeam },
-  { href: "/dashboard/settings", label: "Settings", icon: IconGrid },
+const MAIN: Item[] = [
+  { href: "/dashboard", label: "Overview" },
+  { href: "/dashboard/scan", label: "Scan" },
+  { href: "/dashboard/customers", label: "Customers" },
+  { href: "/dashboard/messages", label: "Campaigns" },
+  { href: "/dashboard/card-builder", label: "Card" },
+  { href: "/dashboard/analytics", label: "Analytics" },
 ];
 
-export function DashboardNav(): JSX.Element {
+const MORE: Item[] = [
+  { href: "/dashboard/cards", label: "All cards" },
+  { href: "/dashboard/team", label: "Team" },
+  { href: "/dashboard/settings", label: "Settings" },
+];
+
+function isActive(pathname: string, href: string): boolean {
+  return href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+}
+
+async function signOut(): Promise<void> {
+  await fetch("/api/auth/logout", { method: "POST" });
+  window.location.href = "/login";
+}
+
+export function DashboardNav({
+  businessName,
+  email,
+  isPremium,
+  isPlatformAdmin,
+}: {
+  businessName: string;
+  email: string;
+  isPremium: boolean;
+  isPlatformAdmin: boolean;
+}): JSX.Element {
   const pathname = usePathname();
+  const [menu, setMenu] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const initials =
+    businessName
+      .split(/\s+/)
+      .map((s) => s[0])
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "OC";
+
+  // Close menus on navigation, outside click and Escape.
+  useEffect(() => {
+    setMenu(false);
+    setMobile(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: MouseEvent): void => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false);
+    };
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  const planLink = (
+    <Link
+      href="/dashboard/team"
+      className="block rounded-2xl px-4 py-3 text-[14px] hover:bg-brand-cream/10"
+    >
+      {isPremium ? "Pro plan · Manage" : "Free plan · "}
+      {isPremium ? null : <span className="font-semibold text-brand-gold">Upgrade</span>}
+    </Link>
+  );
+
   return (
-    <nav className="space-y-1">
-      {TABS.map((t) => {
-        const Icon = t.icon;
-        const active =
-          t.href === "/dashboard"
-            ? pathname === "/dashboard"
-            : pathname.startsWith(t.href);
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            className={
-              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors " +
-              (active
-                ? "bg-white/10 text-white font-medium"
-                : "text-white/70 hover:text-white hover:bg-white/5")
-            }
+    <header className="sticky top-0 z-40 px-4 pt-3 sm:pt-4">
+      <nav
+        aria-label="Dashboard"
+        className="mx-auto flex max-w-[1180px] items-center justify-between gap-3 rounded-full bg-brand-green py-2 pl-3 pr-2 text-brand-cream shadow-[0_14px_40px_-18px_rgba(13,28,19,0.6)] ring-1 ring-brand-cream/10"
+      >
+        <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5" aria-label="OnUsClub overview">
+          <Image
+            src="/auth/logo.png"
+            alt=""
+            width={40}
+            height={40}
+            className="h-9 w-9 rounded-full bg-brand-cream object-contain"
+            priority
+          />
+          <span className="hidden text-[17px] font-bold tracking-tight sm:inline">OnUsClub</span>
+        </Link>
+
+        <div className="hidden items-center gap-0.5 lg:flex">
+          {MAIN.map((t) => {
+            const on = isActive(pathname, t.href);
+            return (
+              <Link
+                key={t.href}
+                href={t.href}
+                aria-current={on ? "page" : undefined}
+                className={`rounded-full px-4 py-2 text-[14.5px] transition-colors ${
+                  on ? "bg-brand-cream/15 font-semibold text-brand-cream" : "text-brand-cream/75 hover:bg-brand-cream/10 hover:text-brand-cream"
+                }`}
+              >
+                {t.label}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Account menu: everything used once in a while. */}
+          <div ref={menuRef} className="relative hidden lg:block">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onClick={() => setMenu((m) => !m)}
+              title={email}
+              className="flex items-center gap-2 rounded-full border border-brand-cream/20 py-1.5 pl-1.5 pr-3 text-[14px] font-semibold transition-colors hover:border-brand-cream/50"
+            >
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-gold text-[11px] font-bold text-brand-green">
+                {initials}
+              </span>
+              <span className="max-w-[160px] truncate">{businessName}</span>
+              <svg viewBox="0 0 20 20" fill="none" className={`h-4 w-4 transition-transform ${menu ? "rotate-180" : ""}`} aria-hidden>
+                <path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {menu ? (
+              <div
+                role="menu"
+                className="absolute right-0 top-[calc(100%+10px)] w-64 rounded-3xl bg-brand-green p-2 text-brand-cream shadow-xl ring-1 ring-brand-cream/10"
+              >
+                <p className="truncate px-4 pb-2 pt-2 text-[12px] text-brand-cream/60">{email}</p>
+                {MORE.map((t) => (
+                  <Link
+                    key={t.href}
+                    href={t.href}
+                    role="menuitem"
+                    className={`block rounded-2xl px-4 py-3 text-[14px] hover:bg-brand-cream/10 ${
+                      isActive(pathname, t.href) ? "font-semibold" : ""
+                    }`}
+                  >
+                    {t.label}
+                  </Link>
+                ))}
+                {planLink}
+                {isPlatformAdmin ? (
+                  <Link href="/admin" role="menuitem" className="block rounded-2xl px-4 py-3 text-[14px] text-amber-300 hover:bg-brand-cream/10">
+                    Platform admin
+                  </Link>
+                ) : null}
+                <div className="my-1 h-px bg-brand-cream/10" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void signOut()}
+                  className="block w-full rounded-2xl px-4 py-3 text-left text-[14px] text-brand-cream/80 hover:bg-brand-cream/10"
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Phone and tablet: one button opens everything. */}
+          <button
+            type="button"
+            aria-label={mobile ? "Close menu" : "Open menu"}
+            aria-expanded={mobile}
+            onClick={() => setMobile((o) => !o)}
+            className="grid h-10 w-10 place-items-center rounded-full bg-brand-cream/10 lg:hidden"
           >
-            <Icon />
-            {t.label}
-          </Link>
-        );
-      })}
-    </nav>
+            <span className="relative block h-3 w-4">
+              <span className={`absolute left-0 h-[1.5px] w-4 bg-brand-cream transition-all ${mobile ? "top-1.5 rotate-45" : "top-0"}`} />
+              <span className={`absolute left-0 top-1.5 h-[1.5px] w-4 bg-brand-cream transition-opacity ${mobile ? "opacity-0" : ""}`} />
+              <span className={`absolute left-0 h-[1.5px] w-4 bg-brand-cream transition-all ${mobile ? "top-1.5 -rotate-45" : "top-3"}`} />
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      {mobile ? (
+        <div className="mx-auto mt-2 max-w-[1180px] rounded-3xl bg-brand-green p-3 text-brand-cream shadow-xl lg:hidden">
+          <p className="truncate px-4 pb-1 pt-1 text-[12px] text-brand-cream/60">
+            {businessName} · {email}
+          </p>
+          {[...MAIN, ...MORE].map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={isActive(pathname, t.href) ? "page" : undefined}
+              className={`block rounded-2xl px-4 py-3 text-[16px] hover:bg-brand-cream/10 ${
+                isActive(pathname, t.href) ? "bg-brand-cream/10 font-semibold" : ""
+              }`}
+            >
+              {t.label}
+            </Link>
+          ))}
+          {planLink}
+          {isPlatformAdmin ? (
+            <Link href="/admin" className="block rounded-2xl px-4 py-3 text-[16px] text-amber-300 hover:bg-brand-cream/10">
+              Platform admin
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="mt-2 w-full rounded-full border border-brand-cream/25 py-3 text-center text-[15px] font-semibold"
+          >
+            Sign out
+          </button>
+        </div>
+      ) : null}
+    </header>
   );
 }

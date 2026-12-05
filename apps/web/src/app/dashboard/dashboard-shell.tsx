@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Merchant, SessionUser, TrialStatus } from "@onusclub/shared";
 import { DashboardNav } from "./dashboard-nav";
-import { LogoutButton } from "./logout-button";
 import { jakarta } from "@/components/brand/fonts";
 
 interface Props {
@@ -87,67 +86,21 @@ export function DashboardShell({
   // do not exist without one. The api enforces the same for programs.
   if (merchant.businessName === "") redirect("/dashboard/setup");
 
-  const initials = (merchant.businessName || "OC")
-    .split(/\s+/)
-    .map((s) => s[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
   return (
-    // The website's typeface, like the signed-out pages and setup.
-    <div className={`${jakarta.className} min-h-screen bg-[#fbfaf7] flex`}>
-      {/* Sidebar */}
-      <aside className="hidden md:flex w-[260px] shrink-0 bg-brand-green text-white flex-col">
-        {/* Logo */}
-        <div className="px-5 py-5 flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-md bg-brand-gold flex items-center justify-center">
-            <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-              <path d="M4 10.5l3.5 3.5 8.5-8.5" stroke="#14271C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-          <span className="font-serif text-xl tracking-tight">OnUsClub</span>
-        </div>
+    // The website's typeface and page colour, with its menu bar on top.
+    <div className={`${jakarta.className} min-h-screen bg-[#fbfaf7]`}>
+      <DashboardNav
+        businessName={merchant.businessName}
+        email={user.email}
+        isPremium={isPremium}
+        isPlatformAdmin={isPlatformAdmin}
+      />
 
-        {/* Nav */}
-        <div className="flex-1 px-3 py-2 overflow-y-auto">
-          <DashboardNav />
-        </div>
-
-        {/* Plan card */}
-        <div className="m-3 p-4 rounded-card bg-white/5 border border-white/10">
-          <p className="text-sm font-medium text-white">
-            {isPremium ? "Pro plan" : "Free plan"}
-          </p>
-          <p className="text-xs text-white/60 mt-1 leading-relaxed">
-            {isPremium
-              ? "Premium features unlocked. Manage your plan anytime."
-              : "Unlock campaigns, audience filters, and more."}
-          </p>
-          <Link
-            href="/dashboard/team"
-            className="mt-3 block text-center rounded-lg bg-brand-gold py-2 text-sm font-medium text-brand-green hover:bg-brand-gold-light transition-colors"
-          >
-            {isPremium ? "Manage plan" : "Upgrade"}
-          </Link>
-        </div>
-
-        {isPlatformAdmin ? (
-          <Link
-            href="/admin"
-            className="mx-3 mb-3 block text-center rounded-lg border border-amber-400/40 py-2 text-xs text-amber-300 hover:bg-white/5 transition-colors"
-          >
-            Platform admin
-          </Link>
-        ) : null}
-      </aside>
-
-      {/* Main column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top bar */}
-        <header className="bg-[#fbfaf7] px-6 md:px-8 pt-6 pb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          {/* Styled like the dashboard on onusclub.com: café name small and
-              spaced above a bold title, any page controls beside it. */}
-          <div className="flex min-w-0 flex-wrap items-end gap-x-5 gap-y-3">
+      <div className="mx-auto max-w-[1180px] px-4 pb-12 sm:px-6">
+        {/* Styled like the dashboard on onusclub.com: café name small and
+            spaced above a bold title, page controls on the right. */}
+        {breadcrumb || title || actions ? (
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-5 pt-8">
             <div className="min-w-0">
               {breadcrumb ? (
                 <p className="truncate text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-olive">
@@ -162,39 +115,11 @@ export function DashboardShell({
             </div>
             {actions}
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Search — wired to customers list later */}
-            <div className="hidden lg:flex items-center gap-2 rounded-full bg-white border border-brand-green/10 px-4 py-2 w-80">
-              <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-brand-olive">
-                <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M14 14l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-              <input
-                type="search"
-                placeholder="Search members…"
-                className="flex-1 bg-transparent text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none"
-              />
-            </div>
-            {/* Merchant switcher (placeholder — single-merchant today) */}
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded-full bg-white border border-brand-green/10 pl-2 pr-3 py-1.5 text-sm text-brand-green"
-              title={user.email}
-            >
-              <span className="h-7 w-7 rounded-md bg-brand-green text-white text-xs font-medium flex items-center justify-center">
-                {initials}
-              </span>
-              <span className="font-medium hidden sm:inline">{merchant.businessName}</span>
-              <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-brand-olive">
-                <path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <LogoutButton />
-          </div>
-        </header>
+        ) : (
+          <div className="pt-8" />
+        )}
 
-        {/* Page content */}
-        <main className="flex-1 px-6 md:px-8 pb-10">
+        <main>
           {trial ? <TrialBanner trial={trial} /> : null}
           {children}
         </main>
