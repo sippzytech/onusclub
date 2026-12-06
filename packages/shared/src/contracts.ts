@@ -613,13 +613,14 @@ export const PublicEnrolInput = z
   })
   .refine(
     (v) =>
-      // A verified Google identity carries both the name and the email, so it
-      // satisfies this rule on its own. Everyone not using Google is held to
-      // exactly the original requirement.
-      (v.googleIdToken && v.googleIdToken.trim() !== "") ||
-      ((v.name && v.name.trim() !== "") &&
-        ((v.phone && v.phone.trim() !== "") || (v.email && v.email.trim() !== ""))),
-    { message: "a name plus a phone or email is required" }
+      // A verified Google identity carries the name, so it satisfies this on
+      // its own. Otherwise only a name is required: phone, email and
+      // birthday are all optional (the owner's call, to make joining at the
+      // counter as quick as possible). Without a phone or email the api
+      // cannot recognise a returning customer, so joining twice makes two
+      // cards; the form says so next to those fields.
+      (v.googleIdToken && v.googleIdToken.trim() !== "") || (v.name !== undefined && v.name.trim() !== ""),
+    { message: "please add your name" }
   );
 export type PublicEnrolInput = z.infer<typeof PublicEnrolInput>;
 
