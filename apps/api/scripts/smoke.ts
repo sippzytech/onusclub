@@ -878,17 +878,8 @@ async function main(): Promise<void> {
     `the welcome-back path must return a qrToken too, got ${pubEnrol2.qrToken}`
   );
 
-  console.log("→ public POST enrol with no phone AND no email → 400");
-  let noContact400 = false;
-  try {
-    await call("POST", `/v1/public/m/${pwSignup.publicSlug}/enrol`, {
-      name: "No Contact",
-      programId: pwProg.id,
-    });
-  } catch (err) {
-    noContact400 = String(err).includes("400");
-  }
-  assert(noContact400, "no-contact public enrol should 400");
+  // A name with no phone or email is accepted now; see "a name alone is
+  // enough to enrol" further down.
 
   console.log("→ public POST enrol with unknown programId → 404");
   let unknownProg404 = false;
@@ -1186,17 +1177,27 @@ async function main(): Promise<void> {
     "a removed customer was treated as returning — the delete did not cascade"
   );
 
-  console.log("→ enrol with neither a token nor contact details still 400s");
+  // Only the name is required now (the owner's call: quickest possible
+  // signup at the counter). A name alone enrols; no name and no token 400s.
+  console.log("→ a name alone is enough to enrol");
+  const nameOnly = await call<{ qrToken?: string; existing: boolean }>(
+    "POST",
+    `/v1/public/m/${pwSignup.publicSlug}/enrol`,
+    { programId: pwProg.id, name: "Name Only" }
+  );
+  assert(nameOnly.qrToken, "a name-only enrolment got no card");
+
+  console.log("→ enrol with neither a token nor a name still 400s");
   let enrolNoIdentity = false;
   try {
     await call("POST", `/v1/public/m/${pwSignup.publicSlug}/enrol`, {
       programId: pwProg.id,
-      name: "Nameless Contact",
+      email: "no-name@example.com",
     });
   } catch (err) {
     enrolNoIdentity = String(err).includes("400");
   }
-  assert(enrolNoIdentity, "enrol with no contact details should still 400");
+  assert(enrolNoIdentity, "enrol with no name should still 400");
 
   // ---------- Day 9: card expiry sweep ----------
 

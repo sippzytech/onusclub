@@ -1,11 +1,22 @@
 import { notFound } from "next/navigation";
-import type { PublicMerchant } from "@onusclub/shared";
+import type { CardDesign, PublicMerchant } from "@onusclub/shared";
 import { ApiCallError, apiFetch } from "@/lib/api";
 import { googleClientId } from "@/lib/google";
+import { frauncesItalic, jakarta } from "@/components/brand/fonts";
+import { WalletCard } from "@/components/wallet-card";
+import { HeroBackdrop, HowItWorks, RollIn, ShinyTilt, Ticket } from "@/components/customer-bits";
 import { PublicEnrolForm } from "./enrol-form";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * The page a customer lands on after scanning the café's counter QR.
+ *
+ * Redesigned to look like the café, not like OnUsClub: their colour behind
+ * the top, their logo and name, and the actual card they are about to get
+ * (banner, stamp icon or own stamp image) drawn by the same renderer as the
+ * wallet passes. Then one short form.
+ */
 export default async function PublicMerchantPage({
   params,
 }: {
@@ -19,64 +30,122 @@ export default async function PublicMerchantPage({
     throw err;
   }
 
-  return (
-    <main className="min-h-screen flex items-stretch bg-brand-cream">
-      <div className="flex-1 flex flex-col items-center px-6 py-12 max-w-md mx-auto w-full">
-        <div className="w-full space-y-4">
-          <header
-            className="rounded-card p-6 text-brand-cream shadow-sm"
-            style={{ backgroundColor: merchant.brandColor ?? "#14271C" }}
-          >
-            <p className="text-xs uppercase tracking-wider opacity-80">
-              Loyalty card
-            </p>
-            <h1 className="font-serif text-3xl mt-1">{merchant.businessName}</h1>
-            {merchant.programs.length === 1 ? (
-              <p className="text-sm mt-2 opacity-90">
-                Collect {merchant.programs[0].stampsRequired} stamps →{" "}
-                {merchant.programs[0].rewardText}
-              </p>
-            ) : merchant.programs.length > 1 ? (
-              <p className="text-sm mt-2 opacity-90">
-                Pick your card below and earn rewards.
-              </p>
-            ) : null}
-          </header>
+  const first = merchant.programs[0];
+  const design = (first?.design ?? null) as Partial<CardDesign> | null;
+  const hero = design?.backgroundColor ?? merchant.brandColor ?? "#14271C";
+  const initials =
+    merchant.businessName
+      .split(/\s+/)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "OC";
+  const reward = first ? first.rewardText.replace(/^(a|an)\s+/i, "") : "";
+  const rewardLower = reward.charAt(0).toLowerCase() + reward.slice(1);
 
+  return (
+    <main className={`${jakarta.className} min-h-screen overflow-x-hidden bg-[#fbfaf7]`}>
+      <div className="relative overflow-hidden pb-32 pt-10" style={{ backgroundColor: hero }}>
+        <HeroBackdrop businessName={merchant.businessName} />
+        <div className="relative mx-auto max-w-md px-6 text-center text-white">
+          <span className="ov-pop mx-auto grid h-16 w-16 rotate-[-4deg] place-items-center overflow-hidden rounded-2xl bg-white text-[18px] font-bold text-[#14271C] shadow-lg ring-4 ring-white/20">
+            {merchant.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the api's public URL.
+              <img src={merchant.logoUrl} alt="" className="h-full w-full object-contain" />
+            ) : (
+              initials
+            )}
+          </span>
+          <h1 className="mt-4 text-[13px] font-semibold uppercase tracking-[0.16em] text-white/75">{merchant.businessName}</h1>
+          {first ? (
+            <p className="mt-2 text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em]">
+              <RollIn text={`Collect ${first.stampsRequired} stamps,`} />{" "}
+              <span className={`${frauncesItalic.className} font-normal text-[#e8c98f]`}>
+                <RollIn text={`get a ${rewardLower}`} start={0.3} />
+              </span>
+            </p>
+          ) : (
+            <p className="mt-2 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">Loyalty card</p>
+          )}
+          <div className="ov-fade mt-4 flex flex-wrap justify-center gap-1.5 text-[12px] font-semibold" style={{ animationDelay: "0.8s" }}>
+            {["Free", "No app", "Lives in your wallet"].map((t) => (
+              <span key={t} className="rounded-full bg-white/12 px-3 py-1 text-white/90 ring-1 ring-white/20 backdrop-blur">
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="relative mx-auto -mt-24 max-w-md px-5 pb-12">
+        {first ? (
+          <>
+            <ShinyTilt>
+              <WalletCard
+                demo
+                businessName={merchant.businessName}
+                logoUrl={merchant.logoUrl}
+                bannerUrl={merchant.bannerUrl ?? null}
+                stampImageUrl={design?.stampImage ? merchant.stampImageUrl ?? null : null}
+                design={design}
+                current={0}
+                total={first.stampsRequired}
+                rewardText={first.rewardText}
+              />
+            </ShinyTilt>
+            <p className={`${frauncesItalic.className} mt-4 text-center text-[16px] text-[#5f6b58]`}>
+              <span aria-hidden className="mr-1 inline-block -rotate-12 text-[#b0894f]">↑</span>
+              this could be you in a few visits
+            </p>
+
+            <div className="mt-8">
+              <HowItWorks total={first.stampsRequired} reward={rewardLower} />
+            </div>
+          </>
+        ) : null}
+
+        <div className="mt-8">
           {merchant.programs.length === 0 ? (
-            <div className="rounded-card bg-white border border-brand-green/10 p-4 text-sm text-brand-green">
-              {merchant.businessName} hasn&apos;t set up any loyalty programs
-              yet. Please check back soon!
+            <div className="rounded-[28px] bg-white p-6 ring-1 ring-black/5">
+              <p className="text-[14px] text-[#14271C]">
+                {merchant.businessName} hasn’t set up its loyalty card yet. Please check back soon!
+              </p>
             </div>
           ) : (
-            <div className="rounded-card bg-white border border-brand-green/10 p-5">
+            <Ticket
+              stub={
+                <div className="flex items-center gap-4">
+                  <span className="grid h-14 w-14 shrink-0 rotate-[-8deg] place-items-center rounded-full border-2 border-dashed border-[#b0894f] text-[24px]">
+                    🎟️
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b0894f]">Your card is waiting</p>
+                    <p className="mt-0.5 text-[15px] font-bold leading-snug text-[#14271C]">
+                      {first ? `${first.stampsRequired} stamps and the ${rewardLower} is on us` : merchant.businessName}
+                    </p>
+                  </div>
+                </div>
+              }
+            >
               <PublicEnrolForm
                 slug={merchant.publicSlug}
                 programs={merchant.programs}
                 googleClientId={googleClientId()}
-                // Read HERE, in a server component, and passed down — the same
-                // rule as the Google client id. A client component reading
-                // NEXT_PUBLIC_* gets the build-time value, which is empty in
-                // production. See lib/google.ts.
-                apiBase={
-                  process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") ??
-                  "http://localhost:4000"
-                }
+                // Read HERE, in a server component, and passed down: a
+                // client component reading NEXT_PUBLIC_* gets the build-time
+                // value, which is empty in production. See lib/google.ts.
+                apiBase={process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") ?? "http://localhost:4000"}
               />
-            </div>
+            </Ticket>
           )}
-
-          <p className="text-xs text-brand-olive text-center">
-            Powered by{" "}
-            <a
-              href="https://onusclub.com"
-              className="hover:text-brand-green underline-offset-4 hover:underline"
-            >
-              OnUsClub
-            </a>{" "}
-            · No app needed — the card lives in your phone wallet.
-          </p>
         </div>
+
+        <p className="mt-6 text-center text-[12px] text-[#5f6b58]">
+          Powered by{" "}
+          <a href="https://onusclub.com" className="font-semibold underline-offset-4 hover:underline">
+            OnUsClub
+          </a>
+        </p>
       </div>
     </main>
   );

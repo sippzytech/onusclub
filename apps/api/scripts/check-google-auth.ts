@@ -120,7 +120,7 @@ function main(): void {
     "a Google-only enrolment was rejected"
   );
 
-  console.log("→ the ORIGINAL rule is unchanged for everyone not using Google");
+  console.log("→ without Google, a name is required and nothing else is");
   assert(
     PublicEnrolInput.safeParse({ programId: "p1", name: "Jan", email: "jan@example.com" })
       .success,
@@ -131,9 +131,11 @@ function main(): void {
       .success,
     "a manual enrolment with name + phone was rejected"
   );
+  // Phone, email and birthday are optional (the owner's call), so a name
+  // alone is a valid enrolment.
   assert(
-    !PublicEnrolInput.safeParse({ programId: "p1", name: "Jan" }).success,
-    "a manual enrolment with no contact details was accepted"
+    PublicEnrolInput.safeParse({ programId: "p1", name: "Jan" }).success,
+    "a manual enrolment with only a name was rejected"
   );
   assert(
     !PublicEnrolInput.safeParse({ programId: "p1", email: "jan@example.com" }).success,
