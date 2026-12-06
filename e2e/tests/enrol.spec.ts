@@ -56,7 +56,7 @@ test.describe("public customer signup", () => {
     await page.getByLabel("Your name").fill("E2E Birthday Tester");
     await page.getByLabel("Email").fill(`e2e-enrol-${Date.now()}@example.com`);
 
-    await page.getByRole("button", { name: /get my loyalty card/i }).click();
+    await page.getByRole("button", { name: /get my card/i }).click();
 
     // The card page, or the success state with a wallet link on it.
     await expect(
@@ -74,7 +74,7 @@ test.describe("public customer signup", () => {
 
     await page.getByLabel("Your name").fill("No Birthday");
     await page.getByLabel("Email").fill(`e2e-nodob-${Date.now()}@example.com`);
-    await page.getByRole("button", { name: /get my loyalty card/i }).click();
+    await page.getByRole("button", { name: /get my card/i }).click();
 
     // ⚠️ The message must be AT the field. The general error block sits above
     // the submit button, which on a phone is off-screen from the top of the

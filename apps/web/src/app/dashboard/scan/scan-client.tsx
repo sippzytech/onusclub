@@ -162,8 +162,13 @@ export function ScanClient({ autoStart = false }: { autoStart?: boolean } = {}):
     setStatus({ kind: "idle" });
   }
 
-  async function onDecoded(qrToken: string): Promise<void> {
-    if (!/^[0-9a-f]{64}$/i.test(qrToken)) return;
+  async function onDecoded(raw: string): Promise<void> {
+    if (!/^[0-9a-f]{64}$/i.test(raw.trim())) return;
+    // Tokens are stored lowercase. The customer's card page shows its QR in
+    // UPPERCASE (alphanumeric mode, which this scanner reads reliably; the
+    // lowercase version did not decode), so normalise here rather than rely
+    // on the column's case-insensitive collation.
+    const qrToken = raw.trim().toLowerCase();
     const now = Date.now();
     if (
       qrToken === lastSubmittedToken.current &&

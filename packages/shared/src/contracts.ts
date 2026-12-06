@@ -566,6 +566,9 @@ export const PublicProgram = z.object({
   name: z.string(),
   stampsRequired: z.number().int().positive(),
   rewardText: z.string(),
+  // The card's saved design, so the join page can show the card the
+  // customer is about to get. Optional for older clients.
+  design: z.unknown().nullable().optional(),
 });
 export type PublicProgram = z.infer<typeof PublicProgram>;
 
@@ -573,6 +576,9 @@ export const PublicMerchant = z.object({
   businessName: z.string(),
   brandColor: z.string().nullable(),
   logoUrl: z.string().nullable(),
+  // The banner photo and own stamp image, also for the join page's card.
+  bannerUrl: z.string().nullable().optional(),
+  stampImageUrl: z.string().nullable().optional(),
   publicSlug: z.string(),
   programs: z.array(PublicProgram),
 });
@@ -702,6 +708,9 @@ export const PublicCardView = z.object({
   design: CardDesignInput.nullable().optional(),
   /** The café's own stamp image; drawn only when design.stampImage is true. */
   stampImageUrl: z.string().nullable().optional(),
+  // For the card page's wallet-style card. Optional for older clients.
+  logoUrl: z.string().nullable().optional(),
+  bannerUrl: z.string().nullable().optional(),
   /**
    * Where to send a customer who wants to leave a Google review, or null.
    *

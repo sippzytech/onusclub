@@ -32,7 +32,7 @@ import { ApiError } from "../errors.js";
 import { syncCardToWallet } from "../cards/operations.js";
 import { buildSaveJwt, saveUrl } from "../wallet/loyalty.js";
 import { buildHeroPng } from "../card-art/raster.js";
-import { loadCardArt, loadStampImageUrl } from "../merchants/banner.js";
+import { loadBannerUrl, loadCardArt, loadStampImageUrl } from "../merchants/banner.js";
 import { objectOnCurrentIssuer } from "../wallet/state.js";
 import { loadMerchantLocations } from "../merchants/locations.js";
 import { publicEnrolLimiter } from "../http/rate-limit.js";
@@ -103,14 +103,18 @@ publicRouter.get(
       brandColor: m.brand_color,
       // Derived, not stored — see merchants/logo.ts.
       logoUrl: await loadLogoUrl(m.id),
+      bannerUrl: await loadBannerUrl(m.id),
+      stampImageUrl: await loadStampImageUrl(m.id),
       publicSlug: m.public_slug,
       programs: programs.map((p) => {
-        const cfg = parseJson<{ stamps_required?: number }>(p.config_json);
+        const cfg = parseJson<{ stamps_required?: number; design?: unknown }>(p.config_json);
         return {
           id: p.id,
           name: p.name,
           stampsRequired: cfg.stamps_required ?? 0,
           rewardText: p.reward_text,
+          // Leniently parsed, like the card page: a bad blob shows defaults.
+          design: CardDesignInput.safeParse(cfg.design ?? {}).data ?? null,
         };
       }),
     });
@@ -434,6 +438,8 @@ publicRouter.get(
       design: CardDesignInput.safeParse(cfgRaw.design ?? {}).data ?? null,
       // The café's own stamp image, drawn only if the design says so.
       stampImageUrl: await loadStampImageUrl(row.merchant_id),
+      logoUrl: await loadLogoUrl(row.merchant_id),
+      bannerUrl: await loadBannerUrl(row.merchant_id),
       // The api decides whether the review prompt shows, not the page. Three
       // conditions, all required: the café switched it on, the stored link
       // still passes the host allow-list, and this customer redeemed

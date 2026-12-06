@@ -12,6 +12,11 @@ interface SuccessState {
   existing: boolean;
 }
 
+// Same look as the dashboard's forms.
+const labelClass = "mb-1.5 block text-[13px] font-semibold text-[#14271C]";
+const inputClass =
+  "block h-12 w-full rounded-2xl bg-[#f6f5f1] px-4 text-[15px] text-[#14271C] ring-1 ring-black/5 placeholder:text-[#5f6b58]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14271C]/30";
+
 export function PublicEnrolForm({
   slug,
   programs,
@@ -113,9 +118,10 @@ export function PublicEnrolForm({
 
   if (success) {
     return (
-      <div className="space-y-4 rounded-card border border-brand-gold/30 bg-brand-gold/10 p-5 text-center">
-        <p className="font-serif text-2xl text-brand-green">
-          {success.existing ? "Welcome back!" : "You're in 🎉"}
+      <div className="space-y-4 text-center">
+        <p className="ov-pop text-[44px] leading-none" aria-hidden>{success.existing ? "👋" : "🎉"}</p>
+        <p className="text-[24px] font-extrabold tracking-tight text-[#14271C]">
+          {success.existing ? "Welcome back!" : "You’re in!"}
         </p>
         <p className="text-sm text-brand-green">
           {success.existing
@@ -140,7 +146,7 @@ export function PublicEnrolForm({
             {success.walletSaveUrl ? (
               <a
                 href={success.walletSaveUrl}
-                className="inline-block rounded-full bg-brand-green px-6 py-3 text-sm font-medium text-white hover:bg-brand-green-deep transition-colors"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-[#14271C] px-6 text-[14px] font-bold text-white hover:bg-[#0d1c13]"
               >
                 Add to Google Wallet
               </a>
@@ -148,7 +154,7 @@ export function PublicEnrolForm({
             {success.qrToken ? (
               <a
                 href={`${apiBase}/v1/public/c/${success.qrToken}/apple-pass`}
-                className="inline-block rounded-full border border-brand-green/25 px-6 py-3 text-sm font-medium text-brand-green hover:bg-brand-cream transition-colors"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-black px-6 text-[14px] font-bold text-white hover:bg-[#222]"
               >
                 Add to Apple Wallet
               </a>
@@ -180,6 +186,11 @@ export function PublicEnrolForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
+      {/* Here rather than on the page, so it goes away once they have joined. */}
+      <div className="pb-1">
+        <h2 className="text-[20px] font-extrabold tracking-tight text-[#14271C]">Get your card</h2>
+        <p className="mt-1 text-[13px] text-[#5f6b58]">Takes 20 seconds. Your first stamp comes on your next visit.</p>
+      </div>
       {programs.length > 1 ? (
         <div>
           <label className="block text-sm font-medium text-brand-green">
@@ -217,111 +228,91 @@ export function PublicEnrolForm({
         </div>
       ) : null}
       {/*
-        Equal weight: the Google button and the full manual form are both
-        visible, neither hidden behind a disclosure.
-
-        A Google tap enrols IMMEDIATELY — it carries the card choice above,
-        the birthday asked for below, and the verified name + email. One tap,
-        card created.
-
-        ⚠️ The birthday sits ABOVE the Google button on purpose. Google does
-        not return one without an extra scope and a People API call, so the
-        form is the only source on either path — and now that it is required,
-        asking afterwards would mean tapping Google, being refused, and
-        hunting for the field. One screen, filled top to bottom, no surprise.
+        Form first, Google below with no "or" divider: the owner's choice for
+        both signup pages. The birthday is REQUIRED on both paths (Google does
+        not return one), so it stays above the Google button: someone who
+        taps Google has already filled it, and is not refused and sent
+        hunting for the field.
       */}
       <div>
-        {/* Points at the Day select — the first control in the group, so
-            tapping the label focuses something sensible. */}
-        <label
-          htmlFor="enrol-dob-day"
-          className="block text-sm font-medium text-brand-green"
-        >
-          Your birthday
-        </label>
-        <DateOfBirthInput
-          value={birthday}
-          onChange={setBirthday}
-          disabled={pending}
-          required
-          idPrefix="enrol-dob"
-        />
-        {birthdayError ? (
-          <p className="mt-1.5 text-xs font-medium text-red-700">{birthdayError}</p>
-        ) : (
-          <p className="mt-1 text-xs text-brand-olive">
-            So we can send you a treat on your birthday.
-          </p>
-        )}
-      </div>
-
-      <GoogleButton
-        clientId={googleClientId}
-        onCredential={(idToken) => enrol(idToken)}
-        text="continue_with"
-        disabled={pending}
-      />
-      {googleClientId !== "" ? (
-        <>
-          <p className="text-center text-xs text-brand-olive -mt-1">
-            One tap — we get your name and email from Google.
-          </p>
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1 bg-brand-green/10" />
-            <span className="text-xs text-brand-olive">or enter your details</span>
-            <span className="h-px flex-1 bg-brand-green/10" />
-          </div>
-        </>
-      ) : null}
-
-      <div>
-        <label htmlFor="enrol-name" className="block text-sm font-medium text-brand-green">Your name</label>
+        <label htmlFor="enrol-name" className={labelClass}>Your name</label>
         <input
           required
           id="enrol-name"
+          autoComplete="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
-          placeholder="Jane Doe"
+          className={inputClass}
+          placeholder="e.g. Emma de Vries"
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor="enrol-phone" className="block text-sm font-medium text-brand-green">Phone</label>
+        <div className="min-w-0">
+          <label htmlFor="enrol-phone" className={labelClass}>Phone</label>
           <input
             id="enrol-phone"
-          value={phone}
+            autoComplete="tel"
+            value={phone}
             onChange={(e) => setPhone(e.target.value)}
             inputMode="tel"
-            className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
+            className={inputClass}
             placeholder="+31 6 …"
           />
         </div>
-        <div>
-          <label htmlFor="enrol-email" className="block text-sm font-medium text-brand-green">Email</label>
+        <div className="min-w-0">
+          <label htmlFor="enrol-email" className={labelClass}>Email</label>
           <input
             type="email"
             id="enrol-email"
-          value={email}
+            autoComplete="email"
+            value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-brand-green/15 bg-brand-cream/30 px-3 py-2.5 text-sm text-brand-green placeholder:text-brand-olive/70 focus:outline-none focus:border-brand-green/40"
+            className={inputClass}
             placeholder="you@example.com"
           />
         </div>
       </div>
-      <p className="text-xs text-brand-olive -mt-2">Phone or email is enough — we just need a way to know it&apos;s you next time.</p>
+      <p className="-mt-2 text-[12px] text-[#5f6b58]">Phone or email is enough, so we know it’s you next time.</p>
+
+      <div>
+        {/* Points at the Day select, the first control in the group. */}
+        <label htmlFor="enrol-dob-day" className={labelClass}>
+          Your birthday
+        </label>
+        <DateOfBirthInput value={birthday} onChange={setBirthday} disabled={pending} required idPrefix="enrol-dob" />
+        {birthdayError ? (
+          <p className="mt-1.5 text-[12px] font-semibold text-red-700">{birthdayError}</p>
+        ) : (
+          <p className="mt-1 text-[12px] text-[#5f6b58]">🎂 So we can treat you on your birthday.</p>
+        )}
+      </div>
+
       {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800">
           {error}
         </div>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-full bg-brand-green px-4 py-3 text-sm font-medium text-white hover:bg-brand-green-deep disabled:opacity-50 transition-colors"
+        className="inline-flex h-[52px] w-full items-center justify-center rounded-full bg-[#14271C] text-[15px] font-bold text-white transition-colors hover:bg-[#0d1c13] disabled:opacity-50"
       >
-        {pending ? "Creating your card…" : "Get my loyalty card"}
+        {pending ? "Creating your card…" : "Get my card →"}
       </button>
+
+      {googleClientId !== "" ? (
+        <div className="space-y-1.5 pt-1">
+          <GoogleButton
+            clientId={googleClientId}
+            onCredential={(idToken) => enrol(idToken)}
+            text="continue_with"
+            disabled={pending}
+          />
+          <p className="text-center text-[11.5px] text-[#5f6b58]">
+            Google fills in your name and email. Add your birthday above first.
+          </p>
+        </div>
+      ) : null}
     </form>
   );
 }
