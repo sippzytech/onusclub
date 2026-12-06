@@ -1,9 +1,12 @@
+import { merchantCardStyle } from "../merchants/card-style.js";
+import type { CardDesign } from "@onusclub/shared";
 import { randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import {
   CardDesignInput,
   ProgramCreateInput,
+  ProgramUpdateInput,
   type Program,
   type PointsProgramConfig,
   type StampProgramConfig,
@@ -89,6 +92,11 @@ programsRouter.post(
       config = cfg;
     }
 
+    // Start the offer in the colour and icon picked in setup step 1, which is
+    // now the only place a new owner styles the card.
+    const style = await merchantCardStyle(ctx.merchantId);
+    if (style) (config as { design?: Partial<CardDesign> }).design = style;
+
     await pool.execute<ResultSetHeader>(
       `INSERT INTO loyalty_programs
          (id, merchant_id, name, program_type, config_json, reward_text, active)
@@ -155,6 +163,58 @@ programsRouter.patch(
     );
 
     return res.json({ ...current, configJson: nextConfig });
+  }
+);
+
+/**
+ * PATCH /v1/programs/:id: change an offer after it exists (the Card page).
+ *
+ * Name and reward are plain text. The stamp count and the points target and
+ * rate live in config_json and are merged in, so the design and expiry kept
+ * there are untouched. Cards are not rewritten: a card at 7 when the count
+ * drops to 6 is simply full and can be redeemed (redeem checks >=), and one
+ * at 5 when it rises to 10 keeps its 5. Wallet passes show the change at the
+ * card's next stamp or redeem, the same as a design change.
+ *
+ * Tenant-scoped like every write here.
+ */
+programsRouter.patch(
+  "/:id",
+  requireAuth,
+  async (req: Request, res: Response<Program>) => {
+    const ctx = authContext(req);
+    const input = ProgramUpdateInput.parse(req.body ?? {});
+
+    const [rows] = await pool.execute<ProgramRow[]>(
+      `SELECT id, merchant_id, name, program_type, config_json, reward_text, active, created_at
+         FROM loyalty_programs
+        WHERE id = ? AND merchant_id = ? LIMIT 1`,
+      [req.params.id, ctx.merchantId]
+    );
+    if (rows.length === 0) throw ApiError.notFound("program not found");
+    const current = rowToProgram(rows[0]);
+    const config = { ...(current.configJson as Record<string, unknown>) };
+
+    if (current.programType === "stamp") {
+      if (input.pointsForReward !== undefined || input.pointsPerEuro !== undefined) {
+        throw ApiError.badRequest("a stamp card has no points settings");
+      }
+      if (input.stampsRequired !== undefined) config.stamps_required = input.stampsRequired;
+    } else {
+      if (input.stampsRequired !== undefined) {
+        throw ApiError.badRequest("a points card has no stamp count");
+      }
+      if (input.pointsForReward !== undefined) config.points_for_reward = input.pointsForReward;
+      if (input.pointsPerEuro !== undefined) config.points_per_euro = input.pointsPerEuro;
+    }
+
+    const name = input.name ?? current.name;
+    const rewardText = input.rewardText ?? current.rewardText;
+    await pool.execute<ResultSetHeader>(
+      "UPDATE loyalty_programs SET name = ?, reward_text = ?, config_json = ? WHERE id = ? AND merchant_id = ?",
+      [name, rewardText, JSON.stringify(config), req.params.id, ctx.merchantId]
+    );
+    return res.json({ ...current, name, rewardText, configJson: config });
   }
 );
 

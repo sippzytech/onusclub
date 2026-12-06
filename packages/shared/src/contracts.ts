@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STAMP_ICON_IDS } from "./card-art.js";
+import { STAMP_CHOICES, STAMP_ICON_IDS } from "./card-art.js";
 
 // ---------- Auth ----------
 
@@ -111,6 +111,15 @@ export const BusinessProfileInput = z.object({
   businessName: z.string().trim().min(1).max(200),
   businessType: BusinessType,
   ownerName: z.string().trim().min(1).max(200).optional(),
+  // The card's look, picked in step 1. Saved as merchants.brand_color and
+  // merchants.stamp_icon, and copied into every offer's design. Optional so
+  // older clients keep working; omitted means "leave the card as it is".
+  cardColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "use a hex colour like #14271C")
+    .optional(),
+  // An icon id, or "custom" for the uploaded stamp image.
+  stampIcon: z.enum(STAMP_CHOICES).optional(),
 });
 export type BusinessProfileInput = z.infer<typeof BusinessProfileInput>;
 
@@ -287,6 +296,22 @@ export const StampProgramCreateInput = z.object({
 });
 export type StampProgramCreateInput = z.infer<typeof StampProgramCreateInput>;
 
+// Body for PATCH /v1/programs/:id: change an offer after it exists (the Card
+// page). Every field optional, at least one required. The type cannot change:
+// a stamp card's state cannot become a points balance. The stamp count and
+// points target apply to everyone already collecting, which the UI says
+// before saving.
+export const ProgramUpdateInput = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    rewardText: z.string().trim().min(1).max(500).optional(),
+    stampsRequired: z.number().int().positive().max(MAX_STAMPS_REQUIRED).optional(),
+    pointsForReward: z.number().int().positive().max(1_000_000).optional(),
+    pointsPerEuro: z.number().positive().max(1000).optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "nothing to change");
+export type ProgramUpdateInput = z.infer<typeof ProgramUpdateInput>;
+
 export const PointsProgramCreateInput = z.object({
   programType: z.literal("points"),
   name: z.string().min(1).max(200),
@@ -367,8 +392,14 @@ export type Customer = z.infer<typeof Customer>;
 export const CardCreateInput = z.object({
   customerId: z.string().min(1),
   programId: z.string().min(1),
+  // Email the customer their card (wallet save links) when they have an
+  // email address. Defaults to true, as before. The Customers page's "Add
+  // customer" sends false: it shows the card's QR at the counter first and
+  // offers the email as a choice.
+  sendInvite: z.boolean().optional(),
 });
 export type CardCreateInput = z.infer<typeof CardCreateInput>;
+
 
 export const Card = z.object({
   id: z.string(),
@@ -632,6 +663,7 @@ export const CardDesignInput = z.object({
   stampFilledColor: HEX_COLOR.optional(),
   stampEmptyColor: HEX_COLOR.optional(),
   badgeStyle: z.enum(["filled", "outline", "bare"]).optional(),
+  stampImage: z.boolean().optional(),
   pattern: z.enum(["icon-tile"]).nullable().optional(),
   patternOpacity: z.number().min(0).max(1).optional(),
   titleText: z.string().max(60).optional(),
@@ -668,6 +700,8 @@ export const PublicCardView = z.object({
   // the merchant has not customised the card — the renderer falls back to
   // DEFAULT_CARD_DESIGN plus the merchant brand colour.
   design: CardDesignInput.nullable().optional(),
+  /** The café's own stamp image; drawn only when design.stampImage is true. */
+  stampImageUrl: z.string().nullable().optional(),
   /**
    * Where to send a customer who wants to leave a Google review, or null.
    *
@@ -1082,10 +1116,14 @@ export const CustomerImportInput = z.object({
   // Preview without writing. A café importing its only customer list should
   // be able to see what will happen before it happens.
   dryRun: z.boolean().optional().default(false),
-  // Optionally enrol every imported customer on this program. Deliberately
-  // does NOT send invite emails: importing 200 customers would hit Resend's
-  // 100/day cap and silently deliver half.
+  // Optionally enrol every imported customer on this program.
   programId: z.string().uuid().optional(),
+  // Also email each new card to its customer. Off by default, and an
+  // explicit choice in the UI: people on an old spreadsheet may not expect
+  // mail from the café, and Resend's plan caps sending at 100 a day, so a
+  // large import can deliver only part. Sent in the background after the
+  // import commits; every send is recorded in email_deliveries.
+  sendInvites: z.boolean().optional().default(false),
 });
 export type CustomerImportInput = z.infer<typeof CustomerImportInput>;
 
@@ -1108,6 +1146,8 @@ export const CustomerImportResult = z.object({
   // Matched an existing customer by email or phone and were left alone.
   duplicates: z.number().int().nonnegative(),
   skipped: z.array(CustomerImportRowError),
+  // Cards queued to be emailed to their customers (sendInvites), 0 otherwise.
+  invitesQueued: z.number().int().nonnegative().optional(),
 });
 export type CustomerImportResult = z.infer<typeof CustomerImportResult>;
 
@@ -1201,6 +1241,9 @@ export const MerchantBrandingInput = z.object({
   // The banner photo drawn behind the stamps on the wallet strip. Same
   // transport and limits as the logo; omit to keep it, null to remove it.
   bannerBase64: z.string().max(3_000_000).nullable().optional(),
+  // The café's own stamp image, drawn inside each badge when chosen in step
+  // 1. Same transport and limits as the logo.
+  stampImageBase64: z.string().max(3_000_000).nullable().optional(),
   // Hex, validated here and again at render because it reaches a
   // customer-facing SVG. Sits below any saved card design in the precedence
   // chain — see pass-builder.ts.
@@ -1214,6 +1257,15 @@ export type MerchantBrandingInput = z.infer<typeof MerchantBrandingInput>;
 
 export const MerchantBranding = z.object({
   brandColor: z.string().nullable(),
+  // Picked in setup step 1, or null if it never was (brandColor is then the
+  // old '#000000' default, not a choice).
+  stampIcon: z.enum(STAMP_CHOICES).nullable(),
+  // From setup step 1 (merchants.business_type), or null for cafés created
+  // before migration 020. Here so step 1 and the Card page can show the
+  // saved choice.
+  businessType: z.string().nullable(),
+  // Public URL of the café's own stamp image, or null when none is uploaded.
+  stampImageUrl: z.string().nullable(),
   // Public URL of the stored logo, cache-busted by content hash, or null when
   // the merchant has not uploaded one and passes fall back to the OnUsClub badge.
   logoUrl: z.string().nullable(),

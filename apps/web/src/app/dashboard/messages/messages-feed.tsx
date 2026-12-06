@@ -28,8 +28,8 @@ function percent(item: MessageFeedItem): number {
 function StatusBadge({ item }: { item: MessageFeedItem }): JSX.Element {
   if (item.status === "running") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800">
-        <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
+      <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold/20 px-2 py-0.5 text-xs font-semibold text-[#7a5414]">
+        <span className="h-1.5 w-1.5 rounded-full bg-brand-gold animate-pulse" />
         Sending
       </span>
     );
@@ -49,7 +49,7 @@ function StatusBadge({ item }: { item: MessageFeedItem }): JSX.Element {
     );
   }
   return (
-    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">
+    <span className="rounded-full bg-[#D6E6CF] px-2 py-0.5 text-xs font-semibold text-brand-green">
       Done
     </span>
   );
@@ -73,6 +73,9 @@ export function MessagesFeed({
   initialItems: MessageFeedItem[];
 }): JSX.Element {
   const [items, setItems] = useState<MessageFeedItem[]>(initialItems);
+  // A send refreshes the page; take the new list, or the message just sent
+  // would not appear until a reload.
+  useEffect(() => setItems(initialItems), [initialItems]);
   const hasRunning = items.some((i) => i.status === "running");
 
   // Poll while anything is still running. As soon as everything settles,
@@ -95,49 +98,50 @@ export function MessagesFeed({
 
   if (items.length === 0) {
     return (
-      <p className="text-sm text-gray-600">
-        No broadcasts or sweeps yet. Send your first one above.
-      </p>
+      <div className="rounded-2xl bg-brand-cream/60 px-5 py-8 text-center">
+        <p className="text-[15px] font-semibold text-brand-green">Nothing sent yet</p>
+        <p className="mt-1 text-[13px] text-brand-olive">Your first message will show here, with how many it reached.</p>
+      </div>
     );
   }
 
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-brand-green/5 overflow-hidden rounded-2xl ring-1 ring-brand-green/10">
       {items.map((item) => {
         const pct = percent(item);
         return (
           <li
             key={`${item.kind}-${item.id}`}
-            className="rounded-md border border-gray-200 bg-white p-4 text-sm"
+            className="bg-white text-sm"
           >
-            <Link href={detailHref(item)} className="block hover:bg-gray-50 -m-4 p-4 rounded-md">
+            <Link href={detailHref(item)} className="block px-4 py-3.5 hover:bg-brand-cream/40">
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span aria-hidden>{iconFor(item)}</span>
-                    <span className="font-medium text-gray-900 truncate">
+                    <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-cream text-[15px]">{iconFor(item)}</span>
+                    <span className="truncate font-semibold text-brand-green">
                       {item.header}
                     </span>
                     <StatusBadge item={item} />
                   </div>
                   {item.body ? (
-                    <p className="text-gray-600 mt-1 line-clamp-1">{item.body}</p>
+                    <p className="mt-1 line-clamp-1 pl-10 text-[13px] text-brand-olive">{item.body}</p>
                   ) : null}
-                  <p className="text-xs text-gray-500 mt-2 tabular-nums">
-                    {relativeTime(item.startedAt)} · {item.sent} sent ·{" "}
-                    {item.failed} failed · {item.scanned} total
+                  <p className="mt-1 pl-10 text-[12px] tabular-nums text-brand-olive/80">
+                    {relativeTime(item.startedAt)} · reached {item.sent}
+                    {item.failed > 0 ? ` · ${item.failed} didn’t arrive` : ""}
                   </p>
                 </div>
               </div>
               {item.status === "running" ? (
                 <div className="mt-3">
-                  <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-2 overflow-hidden rounded-full bg-brand-green/10">
                     <div
-                      className="h-2 bg-blue-500 transition-all duration-300"
+                      className="h-2 bg-brand-gold transition-all duration-300"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <p className="text-xs text-gray-500 mt-1 tabular-nums">{pct}%</p>
+                  <p className="mt-1 text-[12px] tabular-nums text-brand-olive">Sending… {pct}%</p>
                 </div>
               ) : null}
             </Link>

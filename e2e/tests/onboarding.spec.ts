@@ -2,10 +2,9 @@ import { expect, test } from "@playwright/test";
 import { createMerchant, createProgram, login, PASSWORD, stamp } from "./helpers";
 
 /**
- * The onboarding checklist, which is the one piece of UI whose entire logic is
- * "derive four booleans from several API calls and render accordingly". The
- * API tests cannot see it at all — there is no endpoint — so this is exactly
- * the case a browser test exists for.
+ * First run: signup lands on guided setup, and the Overview's one setup
+ * nudge (no offer yet) is derived from real state. The API tests cannot see
+ * either, which is exactly the case a browser test exists for.
  */
 test.describe("onboarding checklist", () => {
   test("signing up lands on guided setup, not the whole dashboard", async ({ page }) => {
@@ -50,59 +49,35 @@ test.describe("onboarding checklist", () => {
     await page.getByRole("link", { name: /skip for now/i }).click();
     await page.waitForURL(/\/dashboard(\?|$)/, { timeout: 30_000 });
 
-    // ...and whoever takes it still gets the checklist that was there before.
-    await expect(page.getByText("Create your loyalty card")).toBeVisible();
-    await expect(page.getByText("0 of 4 done")).toBeVisible();
-    await expect(page.getByText("No programs yet")).toHaveCount(0);
+    // ...and whoever takes it before making an offer gets one line back to
+    // setup, plus the two counter tiles.
+    await expect(page.getByText(/you don.t have an offer yet/i)).toBeVisible();
+    await expect(page.getByRole("link", { name: /finish setup/i })).toBeVisible();
+    await expect(page.getByText("Scan a card")).toBeVisible();
+    await expect(page.getByText("Show this to join")).toBeVisible();
   });
 
-  test("it advances as real work gets done, and removes itself at the end", async ({
+  test("the no-offer line goes once an offer exists, and comes back if it is deleted", async ({
     page,
   }) => {
+    // Derived from real state, never a stored flag: creating the offer out of
+    // band is a fair test, and deleting it must bring the line back.
     const m = await createMerchant("onb");
     await login(page, m);
-    await expect(page.getByText("0 of 4 done")).toBeVisible();
+    await expect(page.getByText(/you don.t have an offer yet/i)).toBeVisible();
 
-    // Each step is derived from state, so changing the state out of band is a
-    // fair test — that is the property being asserted.
     const programId = await createProgram(m);
     await page.reload();
-    await expect(page.getByText("1 of 4 done")).toBeVisible();
-    // Heading changes once something is done.
-    await expect(page.getByText(/nearly there/i)).toBeVisible();
-
-    // With a card but no members, the signup URL is the most useful string on
-    // the page and is printed in full.
-    if (m.publicSlug) {
-      await expect(page.getByText(`/m/${m.publicSlug}`)).toBeVisible();
-    }
-
-    // Skip the logo step (it needs a file upload) and complete the rest.
-    const { createCard } = await import("./helpers");
-    await createCard(m, programId);
-    await page.reload();
-    await expect(page.getByText("2 of 4 done")).toBeVisible();
-  });
-
-  test("a café that deletes its only program sees step one again", async ({ page }) => {
-    // The reason steps are derived rather than stored. A "completed" flag
-    // would leave this café permanently told it had finished a thing it no
-    // longer has.
-    const m = await createMerchant("undo");
-    const programId = await createProgram(m);
-    await login(page, m);
-    await expect(page.getByText("1 of 4 done")).toBeVisible();
+    await expect(page.getByText(/you don.t have an offer yet/i)).toHaveCount(0);
+    await expect(page.getByText("Scan a card")).toBeVisible();
+    await expect(page.getByText("Show this to join")).toBeVisible();
 
     const res = await fetch(
       `${process.env.E2E_API_BASE ?? "http://localhost:4000"}/v1/programs/${programId}`,
       { method: "DELETE", headers: { authorization: `Bearer ${m.jwt}` } }
     );
-    // Only meaningful if the API actually supports deletion; skip rather than
-    // assert a behaviour that does not exist.
     test.skip(!res.ok, "programs cannot be deleted via the API — nothing to assert");
-
     await page.reload();
-    await expect(page.getByText("0 of 4 done")).toBeVisible();
-    await expect(page.getByText("Create your loyalty card")).toBeVisible();
+    await expect(page.getByText(/you don.t have an offer yet/i)).toBeVisible();
   });
 });

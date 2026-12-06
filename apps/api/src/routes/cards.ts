@@ -140,7 +140,7 @@ const CARD_SELECT = `
  * after the wallet object has been created. Best-effort: failures (no email,
  * Resend down, wallet offline) are logged and swallowed.
  */
-async function sendWalletInviteEmail(
+export async function sendWalletInviteEmail(
   cardId: string,
   merchantId: string
 ): Promise<boolean> {
@@ -295,8 +295,9 @@ cardsRouter.post("/", requireAuth, async (req: Request, res: Response<Card>) => 
     // Mirror the new card to Google Wallet + send the welcome notification.
     await syncCardToWallet(id, ctx.merchantId, "signup");
 
-    // If the customer has an email, send them the wallet save link.
-    await sendWalletInviteEmail(id, ctx.merchantId);
+    // If the customer has an email, send them the wallet save link, unless
+    // the caller will offer it as a choice (the Customers page's add panel).
+    if (input.sendInvite !== false) await sendWalletInviteEmail(id, ctx.merchantId);
 
     return res.status(201).json(rowToCard(rows[0]));
   } catch (err) {

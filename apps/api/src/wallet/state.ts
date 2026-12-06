@@ -6,7 +6,7 @@ import {
 } from "@onusclub/shared";
 import { env } from "../config.js";
 import { buildHeroPng, heroVersion } from "../card-art/raster.js";
-import type { BannerArt } from "../merchants/banner.js";
+import type { CardArt } from "../merchants/banner.js";
 import { WALLET_ISSUER_ID } from "./client.js";
 import type { GeoPoint } from "../merchants/locations.js";
 
@@ -241,17 +241,17 @@ function renderBalanceBits(
 function heroImageFor(
   program: ProgramForWallet,
   card: CardForWallet,
-  banner?: BannerArt | null
+  art?: CardArt | null
 ): Record<string, unknown> | undefined {
   if (program.programType !== "stamp" || card.state.type !== "stamp") return undefined;
   const total = program.stampsRequired;
   const current = card.state.stamps_current;
   if (total <= 0 || total > 30) return undefined;
-  if (!buildHeroPng(program.design, current, total, banner)) return undefined;
+  if (!buildHeroPng(program.design, current, total, art)) return undefined;
 
   const base = env.BASE_URL_API.replace(/\/$/, "");
   // Includes the banner's hash: Google caches by URI, so a new photo must be a new URL.
-  const version = heroVersion(program.design, current, total, banner);
+  const version = heroVersion(program.design, current, total, art);
   return {
     sourceUri: { uri: `${base}/v1/public/c/${card.qrToken}/hero.png?v=${version}` },
     contentDescription: {
@@ -267,10 +267,10 @@ export function buildLoyaltyObject(
   merchant: MerchantBranding,
   program: ProgramForWallet,
   card: CardForWallet,
-  banner?: BannerArt | null
+  art?: CardArt | null
 ): Record<string, unknown> {
   const bits = renderBalanceBits(program, card);
-  const hero = heroImageFor(program, card, banner);
+  const hero = heroImageFor(program, card, art);
   return {
     id: objectId(card.id),
     classId: classId(merchant.id),
@@ -382,10 +382,10 @@ export function buildEventMessage(ctx: MessageContext): Record<string, unknown> 
 export function buildLoyaltyObjectPatch(
   program: ProgramForWallet,
   card: CardForWallet,
-  banner?: BannerArt | null
+  art?: CardArt | null
 ): Record<string, unknown> {
   const bits = renderBalanceBits(program, card);
-  const hero = heroImageFor(program, card, banner);
+  const hero = heroImageFor(program, card, art);
   return {
     accountId: memberId(card.id),
     accountName: card.customerName ?? "Member",

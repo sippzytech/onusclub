@@ -21,7 +21,9 @@ test.describe("platform admin", () => {
     const m = await createMerchant("notadmin");
     await login(page, m);
 
-    // No link in the sidebar.
+    // No link in the account menu, even with it open.
+    await page.locator('nav[aria-label="Dashboard"] button[aria-haspopup="menu"]').click();
+    await expect(page.getByRole("menuitem", { name: "Platform admin" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Platform admin" })).toHaveCount(0);
 
     // And the route itself is not-found, NOT a redirect to /login — a redirect
@@ -36,7 +38,9 @@ test.describe("platform admin", () => {
     await grantPlatformAdmin(m.userId);
     try {
       await login(page, m);
-      await expect(page.getByRole("link", { name: "Platform admin" })).toBeVisible();
+      // The link lives in the account menu in the top bar.
+      await page.locator('nav[aria-label="Dashboard"] button[aria-haspopup="menu"]').click();
+      await expect(page.getByRole("menuitem", { name: "Platform admin" })).toBeVisible();
 
       await page.goto("/admin");
       await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();

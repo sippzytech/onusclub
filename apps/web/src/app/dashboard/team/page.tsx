@@ -17,14 +17,14 @@ export default async function TeamPage(): Promise<JSX.Element> {
       user={user}
       merchant={merchant}
       isPremium={preferences.isPremium}
-      breadcrumb={`${merchant.businessName} · ${staff.length} member${staff.length === 1 ? "" : "s"}`}
+      breadcrumb={`${merchant.businessName} · ${staff.length} ${staff.length === 1 ? "person" : "people"}`}
       title="Team"
     >
       <div className="space-y-8">
         <header className="space-y-2">
           <h2 className="text-lg font-medium text-gray-900">Team</h2>
           <p className="text-sm text-gray-600">
-            Members who can sign in and use this dashboard. Staff can do everything
+            People who can sign in and use this dashboard. Staff can do everything
             an owner can — stamp, redeem, enrol customers, run broadcasts (premium).
           </p>
         </header>

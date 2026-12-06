@@ -165,10 +165,71 @@ export interface CardDesign {
    */
   pattern: "icon-tile" | null;
   patternOpacity: number;
+  /**
+   * Use the café's uploaded stamp image (merchant_assets kind 'stamp') instead
+   * of `stampIcon`. Only a flag: the image itself is per café, and renderers
+   * draw it only when the caller also passes its href. `stampIcon` is kept as
+   * the fallback if the image is missing.
+   */
+  stampImage?: boolean;
   titleText: string;
   progressLabel: string;
   rewardsLabel: string;
 }
+
+/**
+ * The five card colours offered in setup step 1, plus a free colour picker.
+ * Deep enough that white text and badges read on all of them.
+ */
+export const CARD_COLOR_SWATCHES = [
+  { id: "forest", label: "Forest green", hex: "#14271C" },
+  { id: "navy", label: "Navy", hex: "#1E3A5F" },
+  { id: "berry", label: "Berry", hex: "#7A1F3D" },
+  { id: "charcoal", label: "Charcoal", hex: "#2B2B2B" },
+  { id: "orange", label: "Orange", hex: "#E2702A" },
+] as const;
+
+/**
+ * True when white text would be hard to read on this colour, so the card
+ * should switch to dark text. Biased toward white (cards look better with it,
+ * and the café's own orange card did): dark only below 3:1 contrast with
+ * white, i.e. genuinely light colours like cream, yellow or pastels.
+ */
+export function isLightColor(hex: string): boolean {
+  const h = sanitizeColor(hex, "#14271C").slice(1);
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const ch = [0, 2, 4].map((i) => {
+    const v = parseInt(full.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  return 1.05 / (lum + 0.05) < 3;
+}
+
+/**
+ * The card design for a colour + icon picked in setup step 1. Text and badges
+ * switch to dark on a light colour so nothing turns white-on-white.
+ */
+export function cardStyleDesign(backgroundColor: string, stampIcon: StampChoice): Partial<CardDesign> {
+  const bg = sanitizeColor(backgroundColor, "#14271C");
+  const fg = isLightColor(bg) ? "#14271C" : "#FFFFFF";
+  return {
+    backgroundColor: bg,
+    foregroundColor: fg,
+    labelColor: fg,
+    stampEmptyColor: fg,
+    // "custom" keeps whatever icon was there as the fallback.
+    ...(stampIcon === "custom" ? {} : { stampIcon }),
+    stampImage: stampIcon === "custom",
+  };
+}
+
+/**
+ * What step 1 saves for the stamp: one of the icons, or "custom" for the
+ * café's uploaded stamp image.
+ */
+export const STAMP_CHOICES = [...STAMP_ICON_IDS, "custom"] as const;
+export type StampChoice = (typeof STAMP_CHOICES)[number];
 
 export const DEFAULT_CARD_DESIGN: CardDesign = {
   backgroundColor: "#14271C",
@@ -230,6 +291,8 @@ export interface StampGridOptions {
   patternOpacity?: number;
   /** Rounded corner radius on the background plate. */
   radius?: number;
+  /** The café's stamp image href; used instead of `icon` when set. */
+  stampImage?: string | null;
   /**
    * Prefix for internal SVG element ids. Two grids inlined into the same HTML
    * document share one id namespace, so a fixed id would make every grid on
@@ -267,6 +330,16 @@ export function balancedColumns(total: number): number {
   return best;
 }
 
+/**
+ * An image href that is safe to put in SVG markup: a PNG/JPEG data: URI or an
+ * http(s) URL with no quote or angle bracket. Anything else is dropped.
+ */
+export function safeImageHref(value: string | null | undefined): string | null {
+  return value && /^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+|https?:\/\/[^"'<>\s]+)$/.test(value)
+    ? value
+    : null;
+}
+
 interface BadgePartsOptions {
   total: number;
   current: number;
@@ -286,6 +359,8 @@ interface BadgePartsOptions {
    * unreadable; the flat colour and pattern backgrounds never set it.
    */
   photoBacking?: boolean;
+  /** A café's own stamp image, already passed through safeImageHref. */
+  stampImage?: string | null;
 }
 
 /**
@@ -334,13 +409,29 @@ function badgeParts(o: BadgePartsOptions): string[] {
       );
     }
 
-    out.push(
-      `<g transform="translate(${(x + iconOffset).toFixed(2)} ${(
-        y + iconOffset
-      ).toFixed(2)}) scale(${iconScale.toFixed(4)})" opacity="${
-        isFilled ? 1 : 0.45
-      }">${draw(tint)}</g>`
-    );
+    if (o.stampImage) {
+      // A full-colour picture cannot be tinted, so earned vs to-go is shown
+      // by fading (the owner chose this over greyscale or empty circles).
+      // 62% of the badge: a square that size fits inside the circle (its
+      // diagonal is 0.88 of the diameter), so no clip path is needed.
+      const side = o.cell * 0.62;
+      const inset = (o.cell - side) / 2;
+      out.push(
+        `<image href="${o.stampImage}" x="${(x + inset).toFixed(2)}" y="${(y + inset).toFixed(
+          2
+        )}" width="${side.toFixed(2)}" height="${side.toFixed(
+          2
+        )}" preserveAspectRatio="xMidYMid meet" opacity="${isFilled ? 1 : 0.3}"/>`
+      );
+    } else {
+      out.push(
+        `<g transform="translate(${(x + iconOffset).toFixed(2)} ${(
+          y + iconOffset
+        ).toFixed(2)}) scale(${iconScale.toFixed(4)})" opacity="${
+          isFilled ? 1 : 0.45
+        }">${draw(tint)}</g>`
+      );
+    }
   }
   return out;
 }
@@ -397,6 +488,7 @@ export function renderStampGrid(opts: StampGridOptions): StampGridResult {
       empty,
       badgeStyle: opts.badgeStyle,
       badgeBackground: opts.badgeBackground ?? null,
+      stampImage: safeImageHref(opts.stampImage),
     })
   );
 
@@ -425,6 +517,11 @@ export interface CardStripOptions {
    * backing so empty stamps stay readable on any picture.
    */
   backgroundImage?: string | null;
+  /**
+   * The café's stamp image href. Drawn only when `design.stampImage` is true,
+   * so a stale href can't override an owner who switched back to icons.
+   */
+  stampImage?: string | null;
 }
 
 /**
@@ -454,10 +551,7 @@ export function renderCardStrip(opts: CardStripOptions): StampGridResult {
 
   // Only data: URIs and http(s) URLs, and never anything that could close the
   // attribute: this string lands inside SVG that a wallet renders.
-  const photo =
-    opts.backgroundImage && /^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+|https?:\/\/[^"'<>\s]+)$/.test(opts.backgroundImage)
-      ? opts.backgroundImage
-      : null;
+  const photo = safeImageHref(opts.backgroundImage);
 
   if (photo) {
     parts.push(
@@ -510,6 +604,7 @@ export function renderCardStrip(opts: CardStripOptions): StampGridResult {
         badgeStyle: design.badgeStyle,
         badgeBackground: null,
         photoBacking: photo !== null,
+        stampImage: design.stampImage ? safeImageHref(opts.stampImage) : null,
       })
     );
   }

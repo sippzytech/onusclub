@@ -37,6 +37,8 @@ export interface CardPreviewProps {
   logoUrl?: string | null;
   /** The café's banner photo, behind the stamps (URL or data: URI). */
   bannerUrl?: string | null;
+  /** The café's own stamp image; drawn when the design's stampImage is on. */
+  stampImageUrl?: string | null;
 }
 
 export function CardPreview({
@@ -52,6 +54,7 @@ export function CardPreview({
   size = "full",
   logoUrl,
   bannerUrl,
+  stampImageUrl,
 }: CardPreviewProps): JSX.Element {
   const d: CardDesign = {
     ...DEFAULT_CARD_DESIGN,
@@ -73,12 +76,15 @@ export function CardPreview({
           width: 375,
           height: 144,
           backgroundImage: bannerUrl ?? null,
+          stampImage: stampImageUrl ?? null,
         })
       : null;
 
   const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
   const compact = size === "compact";
-  const frameWidth = compact ? "w-[210px]" : "w-[280px]";
+  // max-w-full: on a narrow phone the mockup shrinks rather than widening
+  // the form it sits beside.
+  const frameWidth = compact ? "w-[210px] max-w-full" : "w-[280px] max-w-full";
 
   // A modern iPhone at its real proportions (about 1 : 2.05), showing
   // Wallet's opened-pass view: black backdrop, close and more buttons, the

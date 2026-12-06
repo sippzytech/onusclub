@@ -1,7 +1,8 @@
 import { Resvg } from "@resvg/resvg-js";
 import { DEFAULT_CARD_DESIGN, renderCardStrip, type CardDesign } from "@onusclub/shared";
 import { logger } from "../logger.js";
-import type { BannerArt } from "../merchants/banner.js";
+import type { CardArt } from "../merchants/banner.js";
+export type { CardArt };
 
 /**
  * SVG → PNG for wallet pass artwork.
@@ -83,13 +84,14 @@ function cacheKey(
   design: CardDesign,
   current: number,
   total: number,
-  banner?: BannerArt | null
+  art?: CardArt | null
 ): string {
   return [
     `v${ART_VERSION}`,
-    // The photo's content hash: a new banner is a new picture, so it must be
-    // a new cache entry and, for Google, a new URL.
-    banner?.version ?? "nobanner",
+    // The pictures' content hashes: a new banner or stamp image is a new
+    // picture, so it must be a new cache entry and, for Google, a new URL.
+    art?.banner?.version ?? "nobanner",
+    design.stampImage && art?.stamp ? art.stamp.version : "nostamp",
     current,
     total,
     design.stampIcon,
@@ -120,10 +122,10 @@ export function buildStripSet(
   designPatch: Partial<CardDesign> | null | undefined,
   current: number,
   total: number,
-  banner?: BannerArt | null
+  art?: CardArt | null
 ): StripSet | null {
   const design: CardDesign = { ...DEFAULT_CARD_DESIGN, ...(designPatch ?? {}) };
-  const key = cacheKey(design, current, total, banner);
+  const key = cacheKey(design, current, total, art);
 
   const hit = cache.get(key);
   if (hit) {
@@ -141,7 +143,8 @@ export function buildStripSet(
       design,
       width: STRIP_W,
       height: STRIP_H,
-      backgroundImage: banner?.dataUri ?? null,
+      backgroundImage: art?.banner?.dataUri ?? null,
+      stampImage: art?.stamp?.dataUri ?? null,
     });
     const set: StripSet = {
       "strip.png": rasterize(svg, 1),
@@ -197,10 +200,10 @@ export function buildHeroPng(
   designPatch: Partial<CardDesign> | null | undefined,
   current: number,
   total: number,
-  banner?: BannerArt | null
+  art?: CardArt | null
 ): Buffer | null {
   const design: CardDesign = { ...DEFAULT_CARD_DESIGN, ...(designPatch ?? {}) };
-  const key = `hero|${cacheKey(design, current, total, banner)}`;
+  const key = `hero|${cacheKey(design, current, total, art)}`;
 
   const hit = heroCache.get(key);
   if (hit) {
@@ -216,7 +219,8 @@ export function buildHeroPng(
       design,
       width: HERO_W,
       height: HERO_H,
-      backgroundImage: banner?.dataUri ?? null,
+      backgroundImage: art?.banner?.dataUri ?? null,
+      stampImage: art?.stamp?.dataUri ?? null,
     });
     const png = Buffer.from(
       new Resvg(svg, { fitTo: { mode: "width", value: HERO_W } }).render().asPng()
@@ -253,11 +257,11 @@ export function heroVersion(
   designPatch: Partial<CardDesign> | null | undefined,
   current: number,
   total: number,
-  banner?: BannerArt | null
+  art?: CardArt | null
 ): string {
   const design: CardDesign = { ...DEFAULT_CARD_DESIGN, ...(designPatch ?? {}) };
   let hash = 0;
-  const key = cacheKey(design, current, total, banner);
+  const key = cacheKey(design, current, total, art);
   for (let i = 0; i < key.length; i += 1) {
     hash = (hash * 31 + key.charCodeAt(i)) | 0;
   }

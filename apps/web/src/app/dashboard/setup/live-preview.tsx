@@ -17,6 +17,8 @@ export function LivePreview({
   businessType,
   logoUrl,
   bannerUrl,
+  stampImageUrl,
+  design: designOverride,
 }: {
   businessName: string;
   programName: string;
@@ -27,14 +29,19 @@ export function LivePreview({
   businessType?: string | null;
   logoUrl?: string | null;
   bannerUrl?: string | null;
+  stampImageUrl?: string | null;
+  /** The colour and icon picked in step 1; wins over the business type's template. */
+  design?: Partial<CardDesign> | null;
 }): JSX.Element {
   const template = businessType ? CARD_TEMPLATES.find((t) => t.id === businessType) : undefined;
-  const design: Partial<CardDesign> | undefined = template?.design;
+  const design: Partial<CardDesign> | undefined = designOverride
+    ? { ...template?.design, ...designOverride }
+    : template?.design;
   // Part-filled, so the stamps read as stamps rather than an empty grid.
   const current = Math.max(1, Math.floor(target / 2));
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-brand-green px-6 pb-8 pt-6">
+    <div className="relative overflow-hidden rounded-[28px] bg-brand-green px-4 pb-8 pt-6 sm:px-6">
       <div
         aria-hidden
         className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(176,137,79,0.35),transparent_65%)]"
@@ -54,6 +61,7 @@ export function LivePreview({
           design={design}
           logoUrl={logoUrl}
           bannerUrl={bannerUrl}
+          stampImageUrl={stampImageUrl}
         />
       </div>
       <p className="relative mt-4 text-center text-xs text-brand-cream/60">

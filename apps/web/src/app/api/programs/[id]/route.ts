@@ -1,24 +1,23 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import type { Program } from "@onusclub/shared";
 import { ApiCallError, apiFetch, SESSION_COOKIE } from "@/lib/api";
 
-// Dev-only: manually fire a sweep so the owner doesn't have to wait until
-// 08:00 / 10:00. The api itself blocks this in production.
-export async function POST(
-  _req: Request,
-  { params }: { params: { type: string } }
+/**
+ * Proxy for editing an offer (PATCH /v1/programs/:id), from the Card page.
+ * The body passes through: the api validates it with ProgramUpdateInput.
+ */
+export async function PATCH(
+  req: Request,
+  { params }: { params: { id: string } }
 ): Promise<NextResponse> {
   const jwt = cookies().get(SESSION_COOKIE)?.value;
   if (!jwt) return NextResponse.json({ error: "not authenticated" }, { status: 401 });
 
+  const body = (await req.json().catch(() => ({}))) as unknown;
   try {
-    const result = await apiFetch<{
-      id: string;
-      scanned: number;
-      sent: number;
-      failed: number;
-    }>(`/v1/sweeps/run/${params.type}`, { method: "POST", jwt });
-    return NextResponse.json(result);
+    const program = await apiFetch<Program>(`/v1/programs/${params.id}`, { method: "PATCH", jwt, body });
+    return NextResponse.json(program);
   } catch (err) {
     if (err instanceof ApiCallError) {
       return NextResponse.json(

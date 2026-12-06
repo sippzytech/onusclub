@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ImageCropDialog, type CropShape } from "./image-crop-dialog";
 
 /**
  * One upload box for the café's logo or banner. Saves as soon as a file is
@@ -15,7 +16,7 @@ export function BrandImageUpload({
   initialUrl,
   onChange,
 }: {
-  kind: "logo" | "banner";
+  kind: "logo" | "banner" | "stamp";
   label: string;
   hint: string;
   initialUrl: string | null;
@@ -26,7 +27,10 @@ export function BrandImageUpload({
   const [url, setUrl] = useState<string | null>(initialUrl);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const field = kind === "logo" ? "logoBase64" : "bannerBase64";
+  // The picked file, waiting in the crop dialog.
+  const [cropping, setCropping] = useState<string | null>(null);
+  const shape: CropShape = kind === "stamp" ? "circle" : kind === "banner" ? "wide" : "square";
+  const field = kind === "logo" ? "logoBase64" : kind === "banner" ? "bannerBase64" : "stampImageBase64";
 
   async function save(base64: string | null, preview: string | null): Promise<void> {
     setPending(true);
@@ -48,35 +52,44 @@ export function BrandImageUpload({
     onChange(preview);
   }
 
-  async function onPick(file: File | undefined): Promise<void> {
+  function onPick(file: File | undefined): void {
     if (!file) return;
     setError(null);
-    try {
-      const dataUrl = await shrink(file, kind);
-      await save(dataUrl.slice(dataUrl.indexOf(",") + 1), dataUrl);
-    } catch {
-      setError("That file could not be read as an image. Please use a PNG or JPG.");
-    }
+    // Crop first, then upload: a circle for the stamp, a square for the logo,
+    // 16:9 for the banner. The dialog also resizes and re-encodes.
+    setCropping(URL.createObjectURL(file));
+  }
+
+  function closeCrop(): void {
+    if (cropping) URL.revokeObjectURL(cropping);
+    setCropping(null);
+  }
+
+  async function onCropped(dataUrl: string): Promise<void> {
+    closeCrop();
+    await save(dataUrl.slice(dataUrl.indexOf(",") + 1), dataUrl);
   }
 
   const wide = kind === "banner";
 
   return (
     <div>
-      <span className="mb-1.5 block text-sm font-semibold text-brand-green">
-        {label} <span className="font-normal text-brand-olive">(optional)</span>
-      </span>
+      {label ? (
+        <span className="mb-1.5 block text-sm font-semibold text-brand-green">
+          {label} <span className="font-normal text-brand-olive">(optional)</span>
+        </span>
+      ) : null}
       <div className="flex items-center gap-4 rounded-xl border border-dashed border-brand-green/20 bg-brand-cream/40 p-3">
         <div
           className={`grid shrink-0 place-items-center overflow-hidden bg-white ring-1 ring-brand-green/10 ${
-            wide ? "h-14 w-36 rounded-lg" : "h-14 w-14 rounded-xl"
+            wide ? "h-14 w-[100px] rounded-lg" : kind === "stamp" ? "h-14 w-14 rounded-full" : "h-14 w-14 rounded-xl"
           }`}
         >
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element -- data: URI or the api's public URL.
             <img src={url} alt="" className={`h-full w-full ${wide ? "object-cover" : "object-contain p-1"}`} />
           ) : (
-            <span className="text-[11px] text-brand-olive">{wide ? "No banner" : "No logo"}</span>
+            <span className="text-[11px] text-brand-olive">{wide ? "No banner" : kind === "stamp" ? "No image" : "No logo"}</span>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -108,34 +121,21 @@ export function BrandImageUpload({
           accept="image/png,image/jpeg"
           className="hidden"
           onChange={(e) => {
-            void onPick(e.target.files?.[0]);
+            onPick(e.target.files?.[0]);
             e.target.value = "";
           }}
         />
       </div>
       {error ? <p role="alert" className="mt-1.5 text-xs text-red-700">{error}</p> : null}
+      {cropping ? (
+        <ImageCropDialog
+          src={cropping}
+          shape={shape}
+          title={kind === "stamp" ? "Crop your stamp" : kind === "banner" ? "Crop your banner" : "Crop your logo"}
+          onCancel={closeCrop}
+          onDone={(d) => void onCropped(d)}
+        />
+      ) : null}
     </div>
   );
-}
-
-/**
- * Resize in the browser before upload. Photos straight off a phone are often
- * 3–8 MB, well over the api's 2 MB limit, and far bigger than a wallet strip
- * needs (Apple draws it at most 1125 px wide). Banners become a JPEG up to
- * 1600 px wide; logos a PNG up to 1024 px, keeping transparency. A file that
- * is already small enough is still re-encoded, which also strips metadata
- * such as GPS location from phone photos.
- */
-async function shrink(file: File, kind: "logo" | "banner"): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const max = kind === "banner" ? 1600 : 1024;
-  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no canvas");
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return kind === "banner" ? canvas.toDataURL("image/jpeg", 0.85) : canvas.toDataURL("image/png");
 }

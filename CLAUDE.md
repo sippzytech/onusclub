@@ -257,7 +257,11 @@ What works end-to-end:
 - ✅ Cron sweeps: expiry 03:00, points-expiry 04:00, birthday 08:00, inactivity 10:00 daily,
   plus the merchant digest Mondays 08:00 (all Europe/Amsterdam)
 - ✅ Per-card delivery audit (broadcasts + sweeps) with manual retry
-- ✅ Premium feature gate (fake unlock for now) + crons-enabled kill-switch
+- ✅ **Campaigns are free** (2026-12): broadcasts, AI drafts and the automatic birthday /
+  "we miss you" messages no longer check `is_premium` (the column stays, admin-only, as the
+  hook if billing returns). `crons_enabled` is the one switch for automatic messages.
+  ⚠️ Migration `022` turned them OFF for every café that was not premium, so dropping the
+  premium gate did not suddenly start pushing to customers whose café never chose it.
 - ✅ Staff/team accounts (`/dashboard/team`, owner-only CRUD)
 - ✅ Eight test layers, all gated in CI on every PR: `pnpm smoke` (API black-box, includes
   the cross-tenant isolation section), `pnpm smoke:admin` (needs `DATABASE_URL`, because
@@ -358,8 +362,9 @@ What works end-to-end:
     anyone closing it early. The prompt's segment brief and audience count come from
     `DEFAULT_RFM_THRESHOLDS` and `customerIdsInSegment` — never retype either.
   - `ANTHROPIC_API_KEY` empty → 503 and the button is hidden; the api still boots.
-    Premium is checked **before** the key, and the 20/hour limiter keys on `merchantId`,
-    not IP, because the resource is our bill.
+    There is no premium gate any more (Campaigns are free, 2026-12): with a key set, any
+    café can draft, so the 20/hour limiter, keyed on `merchantId` not IP because the
+    resource is our bill, is now the only cap. Keep it.
   - The route resolves `programId` **before** the key check, deliberately, so the
     cross-tenant case stays provable in CI without a paid call. Don't reorder it.
 - ✅ **Sign in with Google** (Day 29), on **both** surfaces: café owners (`/login`,

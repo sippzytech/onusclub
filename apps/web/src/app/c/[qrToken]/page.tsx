@@ -65,6 +65,7 @@ export default async function PublicCardPage({
           patternColor: design.stampEmptyColor,
           patternOpacity: design.patternOpacity,
           radius: 12,
+          stampImage: design.stampImage ? card.stampImageUrl : null,
         })
       : null;
 

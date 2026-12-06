@@ -152,6 +152,41 @@ async function main(): Promise<void> {
   );
   assert(program.id, "no program id");
 
+  console.log("→ edit the offer (Card page)");
+  {
+    // Rename and change the reward, then put both back so everything below
+    // still sees "Coffee card" / "A free coffee" / 10 stamps.
+    const edited = await call<{ name: string; rewardText: string; configJson: Record<string, unknown> }>(
+      "PATCH",
+      `/v1/programs/${program.id}`,
+      { name: "Coffee card v2", rewardText: "A free cappuccino", stampsRequired: 8 },
+      jwt
+    );
+    assert(edited.name === "Coffee card v2", `rename did not stick: ${edited.name}`);
+    assert(edited.rewardText === "A free cappuccino", `reward did not stick: ${edited.rewardText}`);
+    assert(edited.configJson.stamps_required === 8, `stamp count did not stick: ${String(edited.configJson.stamps_required)}`);
+    let pointsOnStampRefused = false;
+    try {
+      await call("PATCH", `/v1/programs/${program.id}`, { pointsForReward: 100 }, jwt);
+    } catch (err) {
+      pointsOnStampRefused = String(err).includes("400");
+    }
+    assert(pointsOnStampRefused, "a points target was accepted on a stamp card");
+    let tooManyOnEdit = false;
+    try {
+      await call("PATCH", `/v1/programs/${program.id}`, { stampsRequired: MAX_STAMPS_REQUIRED + 1 }, jwt);
+    } catch (err) {
+      tooManyOnEdit = String(err).includes("400");
+    }
+    assert(tooManyOnEdit, "an edit past MAX_STAMPS_REQUIRED was accepted");
+    await call(
+      "PATCH",
+      `/v1/programs/${program.id}`,
+      { name: "Coffee card", rewardText: "A free coffee", stampsRequired: 10 },
+      jwt
+    );
+  }
+
   // The cap is a DESIGN limit — past ~12 badges the strip renders them too
   // small to read. It lives in the shared contract, so the API must refuse
   // what the form already prevents; a UI-only limit is not a limit.
@@ -456,32 +491,28 @@ async function main(): Promise<void> {
   );
   await call("POST", "/v1/cards", { customerId: c2.id, programId: program.id }, jwt);
 
-  console.log("→ POST /v1/broadcasts without premium → 402");
-  let premBlocked = false;
-  try {
-    await call(
-      "POST",
-      "/v1/broadcasts",
-      { header: "Should fail", body: "Not premium yet" },
-      jwt
-    );
-  } catch (err) {
-    premBlocked = String(err).includes("402");
-  }
-  assert(premBlocked, "broadcast without premium should 402");
+  // Campaigns are free (2026-12): no premium gate on broadcasts or AI drafts.
+  // A broadcast to an audience that matches nobody proves the gate is gone
+  // without messaging the smoke's customers before the real broadcast tests.
+  console.log("→ POST /v1/broadcasts without premium is accepted (campaigns are free)");
+  const freeBroadcast = await call<{ broadcastId: string }>(
+    "POST",
+    "/v1/broadcasts",
+    { header: "Free now", body: "No premium needed", audienceFilter: { minLifetimeStamps: 10000 } },
+    jwt
+  );
+  assert(freeBroadcast.broadcastId, "broadcast without premium was refused");
 
-  // Day 28. Checked HERE, while premium is still off, because the whole point
-  // is that the premium gate runs BEFORE the AI key is even looked at — a
-  // non-paying account must not be able to spend our Anthropic tokens, and the
-  // only way to prove the ordering is to test it with premium off.
-  console.log("→ POST /v1/broadcasts/drafts without premium → 402");
-  let draftPremBlocked = false;
+  // Drafts: never 402 any more. Without an Anthropic key the answer is 503
+  // (feature off), which is still the designed state in production.
+  console.log("→ POST /v1/broadcasts/drafts without premium is not 402");
+  let draftStatus = "200";
   try {
     await call("POST", "/v1/broadcasts/drafts", { language: "nl" }, jwt);
   } catch (err) {
-    draftPremBlocked = String(err).includes("402");
+    draftStatus = /\b(\d{3})\b/.exec(String(err))?.[1] ?? "error";
   }
-  assert(draftPremBlocked, "AI drafts without premium should 402, not 503");
+  assert(draftStatus !== "402", "AI drafts still answer 402 premium_required");
 
   console.log("→ PATCH /v1/me/preferences { isPremium: true }");
   const upgraded = await call<{ isPremium: boolean; cronsEnabled: boolean }>(
@@ -2705,6 +2736,11 @@ async function main(): Promise<void> {
   console.log("→ isolation: another merchant's program is unreachable");
   await denied("restyle their program", "PATCH", `/v1/programs/${otherProgram.id}/design`, {
     backgroundColor: "#ff0000",
+  });
+  // The Card page's offer edit takes a program :id too.
+  await denied("rename their offer", "PATCH", `/v1/programs/${otherProgram.id}`, {
+    name: "Hijacked",
+    rewardText: "Nothing",
   });
   await denied("import onto their program", "POST", "/v1/customers/import", {
     csv: "name,email\nX,x@example.com",

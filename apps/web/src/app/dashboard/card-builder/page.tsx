@@ -1,57 +1,66 @@
 import Link from "next/link";
-import type { CardDesign, Program, MerchantBranding } from "@onusclub/shared";
+import type { BusinessType, Card, MerchantBranding, Program } from "@onusclub/shared";
+import { cardStyleDesign } from "@onusclub/shared";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { CreateProgramForm } from "../create-program-form";
 import { DashboardShell } from "../dashboard-shell";
-import { QrShareCard } from "../qr-share-card";
-import { DesignEditor } from "./design-editor";
+import { BusinessProfileForm } from "../setup/business-profile-form";
 
 export const dynamic = "force-dynamic";
 
 /**
- * ORDER ON THIS PAGE IS THE FEATURE.
+ * The Card page: the same two screens an owner filled in during setup, so
+ * there is one way to set up a card and it is the one they already know.
  *
- * It used to open with the customer-signup QR code — before the café had an
- * offer, before there was a card for anyone to be given. A real owner's first
- * reaction was "the card is not created and the offer is not created, so why
- * is the QR first?", and he was right: the QR is the LAST step, not the first.
- * Handed it at the top, an owner reasonably concludes it is what they are
- * meant to deal with now.
+ *   - The look: setup step 1 (name, type, colour, stamp, logo, banner), in
+ *     "edit" mode, which saves in place.
+ *   - The offer: setup step 2 (name, stamps, reward), pre-filled from the
+ *     chosen offer and saved with PATCH /v1/programs/:id; or a new offer.
  *
- * So the page follows the order the work actually happens in:
- *
- *   no offer yet   → make one. Nothing else is shown, because nothing else
- *                    is actionable yet.
- *   offer exists   → here is your card, change how it looks, then take the QR
- *                    to the counter.
- *
- * ⚠️ Do not move the QR back above the offer list "so it is easy to find".
- * It is easy to find once it is useful, and before that it is a distraction
- * pointing at a signup page with nothing to sign up to.
+ * It replaced a hex-code design editor, a template gallery, a second copy of
+ * the join QR (now on the Overview) and a "Still to come" note.
  */
-function publicUrlFor(slug: string): string {
-  const base = process.env.NEXT_PUBLIC_WEB_BASE ?? "http://localhost:3001";
-  return `${base.replace(/\/$/, "")}/m/${slug}`;
-}
 
-interface ProgramConfig {
+const TABS = [
+  { id: "look", label: "The look" },
+  { id: "offer", label: "The offer" },
+] as const;
+
+interface OfferConfig {
   stamps_required?: number;
-  expiry_days?: number;
-  points_per_euro?: number;
   points_for_reward?: number;
-  batch_expiry_days?: number;
-  design?: Partial<CardDesign>;
+  points_per_euro?: number;
 }
 
-export default async function CardBuilderPage(): Promise<JSX.Element> {
-  const { jwt, user, merchant, publicSlug, preferences, trial } = await requireSession();
-  const { programs } = await apiFetch<{ programs: Program[] }>("/v1/programs", { jwt });
-  // For the preview's logo and banner. Allowed to fail: the editor must still
-  // open without them.
+export default async function CardBuilderPage({
+  searchParams,
+}: {
+  searchParams: { tab?: string; offer?: string };
+}): Promise<JSX.Element> {
+  const { jwt, user, merchant, preferences, trial } = await requireSession();
+  const [{ programs }, { cards }] = await Promise.all([
+    apiFetch<{ programs: Program[] }>("/v1/programs", { jwt }),
+    apiFetch<{ cards: Card[] }>("/v1/cards", { jwt }),
+  ]);
+  // Allowed to fail: the forms still work without images.
   const branding = await apiFetch<MerchantBranding>("/v1/me/branding", { jwt }).catch(() => null);
 
-  const hasPrograms = programs.length > 0;
+  const tab = searchParams.tab === "offer" || programs.length === 0 ? "offer" : "look";
+  const savedStyle =
+    branding?.stampIcon && branding.brandColor
+      ? { cardColor: branding.brandColor, stampIcon: branding.stampIcon }
+      : null;
+  const styleDesign = savedStyle ? cardStyleDesign(savedStyle.cardColor, savedStyle.stampIcon) : null;
+
+  const creating = searchParams.offer === "new" || programs.length === 0;
+  const selected = creating ? null : programs.find((p) => p.id === searchParams.offer) ?? programs[0];
+  const cfg = (selected?.configJson ?? {}) as OfferConfig;
+  const holders = selected ? cards.filter((c) => c.programId === selected.id).length : 0;
+
+  const tabHref = (t: string): string =>
+    t === "look" ? "/dashboard/card-builder" : "/dashboard/card-builder?tab=offer";
+  const offerHref = (id: string): string => `/dashboard/card-builder?tab=offer&offer=${id}`;
 
   return (
     <DashboardShell
@@ -59,139 +68,123 @@ export default async function CardBuilderPage(): Promise<JSX.Element> {
       user={user}
       merchant={merchant}
       isPremium={preferences.isPremium}
-      breadcrumb={`${merchant.businessName} · Design`}
-      title="Card builder"
+      breadcrumb={merchant.businessName}
+      title="Your card"
+      actions={
+        <nav aria-label="Card sections" className="inline-flex rounded-full bg-brand-green/[0.06] p-1 text-[13px] font-semibold">
+          {TABS.map((t) => (
+            <Link
+              key={t.id}
+              href={tabHref(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={`rounded-full px-4 py-2 transition-colors ${
+                tab === t.id ? "bg-brand-green text-brand-cream" : "text-brand-green/60 hover:text-brand-green"
+              }`}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      }
     >
-      <div className="space-y-6">
-        {!hasPrograms ? (
-          /* ---------- Nothing exists yet: one job on the page ---------- */
-          <div className="rounded-card bg-white border border-brand-green/10 p-6">
-            <h2 className="font-serif text-2xl text-brand-green">
-              Create your first offer
+      {/* The same white card, headings and spacing as setup. */}
+      <section className="rounded-[32px] bg-white p-6 shadow-[0_40px_90px_-40px_rgba(13,28,19,0.3)] ring-1 ring-brand-green/5 sm:p-10">
+        {tab === "look" ? (
+          <>
+            <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
+              How your card looks
             </h2>
-            <p className="text-sm text-brand-olive mt-2 max-w-xl">
-              An offer is the deal you give your customers — for example{" "}
-              <span className="text-brand-green">
-                &ldquo;collect 6 stamps, get a free coffee&rdquo;
-              </span>
-              . Once it exists you can design the card and print your signup QR
-              code.
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
+              Your name, logo and colours go on every card you give out.
             </p>
-            <div className="mt-5">
-              <CreateProgramForm />
+            <div className="mt-8">
+              <BusinessProfileForm
+                mode="edit"
+                initialBusinessName={merchant.businessName}
+                initialBusinessType={(branding?.businessType as BusinessType | null) ?? null}
+                ownerName={user.name}
+                askOwnerName={false}
+                initialLogoUrl={branding?.logoUrl ?? null}
+                initialBannerUrl={branding?.bannerUrl ?? null}
+                initialCardColor={savedStyle?.cardColor ?? null}
+                initialStampIcon={savedStyle?.stampIcon ?? null}
+                initialStampImageUrl={branding?.stampImageUrl ?? null}
+              />
             </div>
-          </div>
+          </>
         ) : (
           <>
-            {/* ---------- 1. The card itself ---------- */}
-            <div className="rounded-card bg-white border border-brand-green/10 p-6">
-              <h2 className="font-serif text-2xl text-brand-green">Your offers</h2>
-              <p className="text-sm text-brand-olive mt-1">
-                This is what lands in your customer&apos;s phone. Change
-                anything below and the preview updates as you go — nothing is
-                saved until you press Save.
-              </p>
-
-              <ul className="mt-4 divide-y divide-brand-green/10">
+            {programs.length > 0 ? (
+              <div className="mb-8 flex flex-wrap gap-2">
                 {programs.map((p) => {
-                  const cfg = p.configJson as ProgramConfig | null;
-                  const isPoints = p.programType === "points";
-                  const target = isPoints
-                    ? (cfg?.points_for_reward ?? 0)
-                    : (cfg?.stamps_required ?? 0);
+                  const on = !creating && selected?.id === p.id;
                   return (
-                    <li key={p.id} className="py-6 first:pt-4 last:pb-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-brand-green">{p.name}</span>
-                        {isPoints ? (
-                          <span className="rounded-full bg-brand-gold/15 px-2 py-0.5 text-xs text-brand-green">
-                            Points
-                          </span>
-                        ) : null}
-                        <span className="text-sm text-brand-olive">
-                          {isPoints ? (
-                            <>
-                              {cfg?.points_for_reward ?? "?"} points → {p.rewardText}
-                              {cfg?.points_per_euro
-                                ? ` · ${cfg.points_per_euro} pt / €1`
-                                : ""}
-                            </>
-                          ) : (
-                            <>
-                              {cfg?.stamps_required ?? "?"} stamps → {p.rewardText}
-                            </>
-                          )}
-                        </span>
-                      </div>
-                      {isPoints && cfg?.batch_expiry_days ? (
-                        <p className="text-xs text-brand-olive/80 mt-1">
-                          Points expire after {cfg.batch_expiry_days} days
-                        </p>
-                      ) : null}
-                      {!isPoints && cfg?.expiry_days ? (
-                        <p className="text-xs text-brand-olive/80 mt-1">
-                          Expires after {cfg.expiry_days} days of inactivity
-                        </p>
-                      ) : null}
-
-                      <div className="mt-4">
-                        <DesignEditor
-                          programId={p.id}
-                          programName={p.name}
-                          businessName={merchant.businessName}
-                          rewardText={p.rewardText}
-                          programType={isPoints ? "points" : "stamp"}
-                          target={target}
-                          initialDesign={cfg?.design ?? {}}
-                          logoUrl={branding?.logoUrl ?? null}
-                          bannerUrl={branding?.bannerUrl ?? null}
-                        />
-                      </div>
-                    </li>
+                    <Link
+                      key={p.id}
+                      href={offerHref(p.id)}
+                      aria-current={on ? "page" : undefined}
+                      className={`rounded-full px-4 py-2 text-[13px] font-semibold transition-colors ${
+                        on
+                          ? "bg-brand-green text-brand-cream"
+                          : "bg-white text-brand-green ring-1 ring-brand-green/15 hover:ring-brand-gold"
+                      }`}
+                    >
+                      {p.name}
+                    </Link>
                   );
                 })}
-              </ul>
-            </div>
-
-            {/* ---------- 2. Only now, the QR ---------- */}
-            {publicSlug ? (
-              <div className="rounded-card bg-white border border-brand-green/10 p-6">
-                <QrShareCard publicUrl={publicUrlFor(publicSlug)} />
+                <Link
+                  href={offerHref("new")}
+                  aria-current={creating ? "page" : undefined}
+                  className={`rounded-full px-4 py-2 text-[13px] font-semibold transition-colors ${
+                    creating
+                      ? "bg-brand-green text-brand-cream"
+                      : "text-brand-olive ring-1 ring-brand-green/25 hover:text-brand-green"
+                  }`}
+                >
+                  + New offer
+                </Link>
               </div>
             ) : null}
 
-            {/* ---------- 3. Secondary: another offer ---------- */}
-            <details className="rounded-card bg-white border border-brand-green/10 p-6">
-              <summary className="cursor-pointer font-serif text-xl text-brand-green">
-                Add another offer
-              </summary>
-              <p className="text-sm text-brand-olive mt-2">
-                Most cafés only need one. A second is useful if you want, say, a
-                stamp card for coffee and a points card for lunch.
-              </p>
-              <div className="mt-4">
-                <CreateProgramForm />
-              </div>
-            </details>
+            <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-brand-green sm:text-[30px]">
+              {creating ? "What do your customers collect?" : "Your offer"}
+            </h2>
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-brand-olive">
+              {creating
+                ? "This is the deal you give people for coming back."
+                : holders > 0
+                  ? `${holders} customer${holders === 1 ? " has" : "s have"} this card. Changes reach their phones at their next stamp.`
+                  : "The deal you give people for coming back."}
+            </p>
+            <div className="mt-8">
+              <CreateProgramForm
+                // A fresh form per offer, so switching offers resets the fields.
+                key={selected?.id ?? "new"}
+                previewBusinessName={merchant.businessName}
+                previewLogoUrl={branding?.logoUrl ?? null}
+                previewBannerUrl={branding?.bannerUrl ?? null}
+                previewDesign={styleDesign}
+                previewStampImageUrl={branding?.stampImageUrl ?? null}
+                editing={
+                  selected
+                    ? {
+                        id: selected.id,
+                        programType: selected.programType === "points" ? "points" : "stamp",
+                        name: selected.name,
+                        rewardText: selected.rewardText,
+                        stampsRequired: cfg.stamps_required ?? 6,
+                        pointsForReward: cfg.points_for_reward ?? 100,
+                        pointsPerEuro: cfg.points_per_euro ?? 1,
+                        holders,
+                      }
+                    : undefined
+                }
+              />
+            </div>
           </>
         )}
-
-        <div className="rounded-card border border-dashed border-brand-green/20 bg-brand-cream/50 p-6 text-center">
-          <p className="font-serif text-xl text-brand-green">Still to come</p>
-          <p className="text-sm text-brand-olive mt-2 max-w-md mx-auto">
-            Industry templates and illustrated background motifs. Your design
-            already applies to the customer&apos;s card page and to both Apple
-            Wallet and Google Wallet, and your logo from Settings appears on
-            both.
-          </p>
-          <Link
-            href="/dashboard"
-            className="mt-4 inline-block text-xs text-brand-olive hover:text-brand-green underline-offset-4 hover:underline"
-          >
-            ← Back to Overview
-          </Link>
-        </div>
-      </div>
+      </section>
     </DashboardShell>
   );
 }

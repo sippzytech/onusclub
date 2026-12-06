@@ -10,7 +10,7 @@ import {
 import { appleChangeMessage } from "@onusclub/shared";
 import { logger } from "../logger.js";
 import { buildStripSet } from "../card-art/raster.js";
-import { loadBannerArt } from "../merchants/banner.js";
+import { loadCardArt } from "../merchants/banner.js";
 import { buildPassLogoSet } from "../card-art/pass-logo.js";
 import { loadLogoBytes } from "../merchants/logo.js";
 import { appleWalletCredentials } from "./client.js";
@@ -182,7 +182,7 @@ export async function buildPkPass(
   // fails we still ship a (plain) pass rather than none at all.
   const strips =
     program.programType === "stamp" && bits.total > 0 && bits.total <= 30
-      ? buildStripSet(design, bits.current, bits.total, await loadBannerArt(merchant.id))
+      ? buildStripSet(design, bits.current, bits.total, await loadCardArt(merchant.id))
       : null;
 
   // The café's own logo, top-left of the pass.
