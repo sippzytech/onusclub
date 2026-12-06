@@ -14,8 +14,8 @@ export default function SignupPage(): JSX.Element {
     <AuthShell
       eyebrow="Create an account"
       title="Start your"
-      accent="loyalty card."
-      subtitle="Free to start. Your first customer can join today."
+      accent="loyalty card program."
+      subtitle="14 days free, no credit card needed. Your first customer can join today."
       footer={
         <>
           Already have an account?{" "}
