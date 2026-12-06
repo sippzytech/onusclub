@@ -1,9 +1,11 @@
+import type React from "react";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import type { CardDesign, PublicCardView } from "@onusclub/shared";
 import { ApiCallError, apiFetch } from "@/lib/api";
 import { frauncesItalic, jakarta } from "@/components/brand/fonts";
 import { WalletCard } from "@/components/wallet-card";
+import { Confetti, HeroBackdrop, RollIn, ShinyTilt, StampJourney, Ticket } from "@/components/customer-bits";
 
 export const dynamic = "force-dynamic";
 
@@ -70,11 +72,12 @@ export default async function PublicCardPage({
   const rewardLower = reward.charAt(0).toLowerCase() + reward.slice(1);
 
   return (
-    <main className={`${jakarta.className} min-h-screen bg-[#fbfaf7]`}>
-      <div className="relative overflow-hidden pb-28 pt-10" style={{ backgroundColor: hero }}>
-        <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(176,137,79,0.45),transparent_65%)]" />
+    <main className={`${jakarta.className} min-h-screen overflow-x-hidden bg-[#fbfaf7]`}>
+      <div className="relative overflow-hidden pb-32 pt-10" style={{ backgroundColor: hero }}>
+        <HeroBackdrop businessName={card.businessName} />
+        {eligible && card.status === "active" ? <Confetti /> : null}
         <div className="relative mx-auto max-w-md px-6 text-center text-white">
-          <span className="mx-auto grid h-14 w-14 place-items-center overflow-hidden rounded-2xl bg-white text-[16px] font-bold text-[#14271C] shadow-lg">
+          <span className="ov-pop mx-auto grid h-14 w-14 rotate-[-4deg] place-items-center overflow-hidden rounded-2xl bg-white text-[16px] font-bold text-[#14271C] shadow-lg ring-4 ring-white/20">
             {card.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- the api's public URL.
               <img src={card.logoUrl} alt="" className="h-full w-full object-contain" />
@@ -83,30 +86,32 @@ export default async function PublicCardPage({
             )}
           </span>
           <h1 className="mt-3 text-[13px] font-semibold uppercase tracking-[0.16em] text-white/75">{card.businessName}</h1>
-          <p className="mt-2 text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em]">
+          <p className="mt-2 text-[32px] font-extrabold leading-[1.1] tracking-[-0.03em]">
             {card.status !== "active" ? (
               "Your loyalty card"
             ) : eligible ? (
               <>
-                {first ? `${first}, your ` : "Your "}
-                <span className={`${frauncesItalic.className} font-normal text-[#e8c98f]`}>{rewardLower} is ready</span>
+                <RollIn text={first ? `${first}, your` : "Your"} />{" "}
+                <span className={`${frauncesItalic.className} font-normal text-[#e8c98f]`}>
+                  <RollIn text={`${rewardLower} is ready`} start={0.2} />
+                </span>
               </>
             ) : (
               <>
-                {first ? `Hi ${first}, ` : ""}
+                {first ? <RollIn text={`Hi ${first},`} /> : null}{" "}
                 <span className={`${frauncesItalic.className} font-normal text-[#e8c98f]`}>
-                  {remaining} more {remaining === 1 ? unitSingular : unit}
+                  <RollIn text={`${remaining} more ${remaining === 1 ? unitSingular : unit}`} start={0.15} />
                 </span>{" "}
-                to go
+                <RollIn text="to go" start={0.4} />
               </>
             )}
           </p>
         </div>
       </div>
 
-      <div className="relative mx-auto -mt-20 max-w-md space-y-4 px-5 pb-12">
+      <div className="relative mx-auto -mt-24 max-w-md space-y-4 px-5 pb-12">
+        <ShinyTilt>
         <WalletCard
-          className="ov-float"
           businessName={card.businessName}
           logoUrl={card.logoUrl ?? null}
           bannerUrl={card.programType === "stamp" ? card.bannerUrl ?? null : null}
@@ -116,6 +121,8 @@ export default async function PublicCardPage({
           total={card.programType === "stamp" ? target : 0}
           rewardText={card.rewardText}
         />
+        </ShinyTilt>
+        <div className="h-2" />
 
         {card.status === "expired" ? (
           <div className="rounded-[22px] bg-white p-5 text-[14px] text-[#14271C] ring-1 ring-black/5">
@@ -128,9 +135,10 @@ export default async function PublicCardPage({
             <p className="mt-1 text-red-700">Please contact {card.businessName}.</p>
           </div>
         ) : eligible ? (
-          <div className="ov-pop rounded-[22px] bg-[#f6e7c6] p-5 text-[#5b3f0f]">
-            <p className="text-[17px] font-extrabold">🎉 Reward unlocked</p>
-            <p className="mt-1 text-[14px]">
+          <div className="ov-pop relative overflow-hidden rounded-[22px] bg-[#f6e7c6] p-5 text-[#5b3f0f]">
+            <Confetti />
+            <p className="relative text-[17px] font-extrabold">🎉 Reward unlocked</p>
+            <p className="relative mt-1 text-[14px]">
               Show this card at {card.businessName} to get your <strong>{card.rewardText}</strong>.
             </p>
           </div>
@@ -142,19 +150,28 @@ export default async function PublicCardPage({
               </p>
               <p className="text-[12px] text-[#5f6b58]">
                 {card.rewardsRedeemed > 0
-                  ? `${card.rewardsRedeemed} reward${card.rewardsRedeemed === 1 ? "" : "s"} so far`
+                  ? `${card.rewardsRedeemed} reward${card.rewardsRedeemed === 1 ? "" : "s"} so far 🏆`
                   : "First reward coming up"}
               </p>
             </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#14271C]/10">
-              <span
-                className="ov-grow-x block h-full rounded-full bg-[#b0894f]"
-                style={{ width: `${target > 0 ? Math.max(4, Math.min(100, (current / target) * 100)) : 0}%` }}
-              />
-            </div>
-            <p className="mt-3 text-[13px] text-[#5f6b58]">
-              {remaining} more {remaining === 1 ? unitSingular : unit} for a {rewardLower}. Your {unit} are saved
-              between visits.
+            {card.programType === "stamp" && target <= 30 ? (
+              <div className="mt-4">
+                <StampJourney current={current} total={target} />
+              </div>
+            ) : (
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#14271C]/10">
+                <span
+                  className="ov-grow-x block h-full rounded-full bg-[#b0894f]"
+                  style={{ width: `${target > 0 ? Math.max(4, Math.min(100, (current / target) * 100)) : 0}%` }}
+                />
+              </div>
+            )}
+            <p className={`${frauncesItalic.className} mt-4 text-[15px] text-[#5f6b58]`}>
+              {remaining === 1
+                ? `So close. One more visit and the ${rewardLower} is yours.`
+                : current === 0
+                  ? `Your first ${unitSingular} comes on your next visit.`
+                  : `${remaining} more ${unit} for a ${rewardLower}. Keep going!`}
             </p>
           </div>
         )}
@@ -186,14 +203,33 @@ export default async function PublicCardPage({
         ) : null}
 
         {card.status === "active" ? (
-          <div className="rounded-[22px] bg-white p-5 text-center ring-1 ring-black/5">
-            <p className="text-[14px] font-bold text-[#14271C]">At the counter</p>
-            <p className="mt-0.5 text-[12.5px] text-[#5f6b58]">Show this to the staff to get your {unitSingular}.</p>
-            <div className="mx-auto mt-4 w-44 rounded-2xl bg-white p-3 ring-1 ring-black/10">
+          <Ticket
+            stub={
+              <div className="text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b0894f]">At the counter</p>
+                <p className="mt-1 text-[17px] font-extrabold tracking-tight text-[#14271C]">
+                  Show this, get your {unitSingular}
+                </p>
+              </div>
+            }
+          >
+            <div className="relative mx-auto w-48 rounded-2xl bg-white p-3 ring-1 ring-black/10">
+              {/* viewfinder corners */}
+              <span aria-hidden className="absolute -left-1.5 -top-1.5 h-5 w-5 rounded-tl-lg border-l-[3px] border-t-[3px] border-[#b0894f]" />
+              <span aria-hidden className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-tr-lg border-r-[3px] border-t-[3px] border-[#b0894f]" />
+              <span aria-hidden className="absolute -bottom-1.5 -left-1.5 h-5 w-5 rounded-bl-lg border-b-[3px] border-l-[3px] border-[#b0894f]" />
+              <span aria-hidden className="absolute -bottom-1.5 -right-1.5 h-5 w-5 rounded-br-lg border-b-[3px] border-r-[3px] border-[#b0894f]" />
               <div className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+              <span
+                aria-hidden
+                className="ov-scanline pointer-events-none absolute inset-x-2 top-3 h-[2px] rounded bg-[#b0894f]/70 shadow-[0_0_10px_2px_rgba(176,137,79,0.45)]"
+                style={{ "--ov-scan": "160px" } as React.CSSProperties}
+              />
             </div>
-            <p className="mt-2 font-mono text-[11px] tracking-wider text-[#5f6b58]">{params.qrToken.slice(0, 8).toUpperCase()}</p>
-          </div>
+            <p className="mt-3 text-center font-mono text-[11px] tracking-[0.2em] text-[#5f6b58]">
+              No. {params.qrToken.slice(0, 8).toUpperCase()}
+            </p>
+          </Ticket>
         ) : null}
 
         {/* The review ask.

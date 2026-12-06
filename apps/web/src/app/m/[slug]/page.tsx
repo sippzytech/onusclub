@@ -4,6 +4,7 @@ import { ApiCallError, apiFetch } from "@/lib/api";
 import { googleClientId } from "@/lib/google";
 import { frauncesItalic, jakarta } from "@/components/brand/fonts";
 import { WalletCard } from "@/components/wallet-card";
+import { HeroBackdrop, HowItWorks, RollIn, ShinyTilt, Ticket } from "@/components/customer-bits";
 import { PublicEnrolForm } from "./enrol-form";
 
 export const dynamic = "force-dynamic";
@@ -39,15 +40,15 @@ export default async function PublicMerchantPage({
       .slice(0, 2)
       .join("")
       .toUpperCase() || "OC";
+  const reward = first ? first.rewardText.replace(/^(a|an)\s+/i, "") : "";
+  const rewardLower = reward.charAt(0).toLowerCase() + reward.slice(1);
 
   return (
-    <main className={`${jakarta.className} min-h-screen bg-[#fbfaf7]`}>
-      {/* The café's colour across the top, with a warm glow */}
-      <div className="relative overflow-hidden pb-28 pt-10" style={{ backgroundColor: hero }}>
-        <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(176,137,79,0.45),transparent_65%)]" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.12),transparent_65%)]" />
+    <main className={`${jakarta.className} min-h-screen overflow-x-hidden bg-[#fbfaf7]`}>
+      <div className="relative overflow-hidden pb-32 pt-10" style={{ backgroundColor: hero }}>
+        <HeroBackdrop businessName={merchant.businessName} />
         <div className="relative mx-auto max-w-md px-6 text-center text-white">
-          <span className="mx-auto grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-white text-[18px] font-bold text-[#14271C] shadow-lg">
+          <span className="ov-pop mx-auto grid h-16 w-16 rotate-[-4deg] place-items-center overflow-hidden rounded-2xl bg-white text-[18px] font-bold text-[#14271C] shadow-lg ring-4 ring-white/20">
             {merchant.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- the api's public URL.
               <img src={merchant.logoUrl} alt="" className="h-full w-full object-contain" />
@@ -57,54 +58,85 @@ export default async function PublicMerchantPage({
           </span>
           <h1 className="mt-4 text-[13px] font-semibold uppercase tracking-[0.16em] text-white/75">{merchant.businessName}</h1>
           {first ? (
-            <p className="mt-2 text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em]">
-              Collect {first.stampsRequired} stamps,{" "}
-              <span className={`${frauncesItalic.className} font-normal text-[#e8c98f]`}>get a {(() => {
-                  const r = first.rewardText.replace(/^(a|an)\s+/i, "");
-                  return r.charAt(0).toLowerCase() + r.slice(1);
-                })()}</span>
+            <p className="mt-2 text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em]">
+              <RollIn text={`Collect ${first.stampsRequired} stamps,`} />{" "}
+              <span className={`${frauncesItalic.className} font-normal text-[#e8c98f]`}>
+                <RollIn text={`get a ${rewardLower}`} start={0.3} />
+              </span>
             </p>
           ) : (
             <p className="mt-2 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">Loyalty card</p>
           )}
-          <p className="mt-3 text-[14px] text-white/75">Your card lives in your phone’s wallet. No app needed.</p>
+          <div className="ov-fade mt-4 flex flex-wrap justify-center gap-1.5 text-[12px] font-semibold" style={{ animationDelay: "0.8s" }}>
+            {["Free", "No app", "Lives in your wallet"].map((t) => (
+              <span key={t} className="rounded-full bg-white/12 px-3 py-1 text-white/90 ring-1 ring-white/20 backdrop-blur">
+                {t}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="relative mx-auto -mt-20 max-w-md px-5 pb-12">
+      <div className="relative mx-auto -mt-24 max-w-md px-5 pb-12">
         {first ? (
-          <WalletCard
-            className="ov-float"
-            businessName={merchant.businessName}
-            logoUrl={merchant.logoUrl}
-            bannerUrl={merchant.bannerUrl ?? null}
-            stampImageUrl={design?.stampImage ? merchant.stampImageUrl ?? null : null}
-            design={design}
-            current={0}
-            total={first.stampsRequired}
-            rewardText={first.rewardText}
-          />
+          <>
+            <ShinyTilt>
+              <WalletCard
+                demo
+                businessName={merchant.businessName}
+                logoUrl={merchant.logoUrl}
+                bannerUrl={merchant.bannerUrl ?? null}
+                stampImageUrl={design?.stampImage ? merchant.stampImageUrl ?? null : null}
+                design={design}
+                current={0}
+                total={first.stampsRequired}
+                rewardText={first.rewardText}
+              />
+            </ShinyTilt>
+            <p className={`${frauncesItalic.className} mt-4 text-center text-[16px] text-[#5f6b58]`}>
+              <span aria-hidden className="mr-1 inline-block -rotate-12 text-[#b0894f]">↑</span>
+              this could be you in a few visits
+            </p>
+
+            <div className="mt-8">
+              <HowItWorks total={first.stampsRequired} reward={rewardLower} />
+            </div>
+          </>
         ) : null}
 
-        <div className="mt-5 rounded-[28px] bg-white p-6 shadow-[0_30px_70px_-40px_rgba(13,28,19,0.35)] ring-1 ring-black/5">
+        <div className="mt-8">
           {merchant.programs.length === 0 ? (
-            <p className="text-[14px] text-[#14271C]">
-              {merchant.businessName} hasn’t set up its loyalty card yet. Please check back soon!
-            </p>
+            <div className="rounded-[28px] bg-white p-6 ring-1 ring-black/5">
+              <p className="text-[14px] text-[#14271C]">
+                {merchant.businessName} hasn’t set up its loyalty card yet. Please check back soon!
+              </p>
+            </div>
           ) : (
-            <>
-              <div>
-                <PublicEnrolForm
-                  slug={merchant.publicSlug}
-                  programs={merchant.programs}
-                  googleClientId={googleClientId()}
-                  // Read HERE, in a server component, and passed down: a
-                  // client component reading NEXT_PUBLIC_* gets the build-time
-                  // value, which is empty in production. See lib/google.ts.
-                  apiBase={process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") ?? "http://localhost:4000"}
-                />
-              </div>
-            </>
+            <Ticket
+              stub={
+                <div className="flex items-center gap-4">
+                  <span className="grid h-14 w-14 shrink-0 rotate-[-8deg] place-items-center rounded-full border-2 border-dashed border-[#b0894f] text-[24px]">
+                    🎟️
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b0894f]">Your card is waiting</p>
+                    <p className="mt-0.5 text-[15px] font-bold leading-snug text-[#14271C]">
+                      {first ? `${first.stampsRequired} stamps and the ${rewardLower} is on us` : merchant.businessName}
+                    </p>
+                  </div>
+                </div>
+              }
+            >
+              <PublicEnrolForm
+                slug={merchant.publicSlug}
+                programs={merchant.programs}
+                googleClientId={googleClientId()}
+                // Read HERE, in a server component, and passed down: a
+                // client component reading NEXT_PUBLIC_* gets the build-time
+                // value, which is empty in production. See lib/google.ts.
+                apiBase={process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") ?? "http://localhost:4000"}
+              />
+            </Ticket>
           )}
         </div>
 
