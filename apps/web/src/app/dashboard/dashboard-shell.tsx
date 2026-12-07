@@ -91,6 +91,7 @@ export function DashboardShell({
     <div className={`${jakarta.className} min-h-screen bg-[#fbfaf7]`}>
       <DashboardNav
         businessName={merchant.businessName}
+        userName={user.name}
         email={user.email}
         isPremium={isPremium}
         isPlatformAdmin={isPlatformAdmin}
