@@ -60,7 +60,7 @@ export function AuthShell({
         <div className="flex flex-col px-5 py-8 sm:px-10 sm:py-10">
           <a href="https://onusclub.com" className="flex items-center gap-2.5 self-start">
             <Image src="/auth/logo.png" alt="" width={40} height={40} className="h-10 w-10" priority />
-            <span className="text-[19px] font-bold tracking-tight text-brand-green">OnUsClub</span>
+            <span className="text-[19px] font-bold tracking-tight text-brand-green" aria-label="OnUsClub">On Us <span className="font-medium opacity-75">Club</span></span>
           </a>
 
           <div className="mt-10 sm:mt-12">
